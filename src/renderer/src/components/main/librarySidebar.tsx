@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
 
+import { AnimatePresence, motion, stagger } from "motion/react";
+
 import {
   Plus,
   Search,
@@ -378,122 +380,174 @@ export function LibrarySidebar({ onCreate, onSelect }: LibrarySidebarProps) {
 
       {/* Library items */}
       <ScrollArea className="min-h-0 flex-1">
-        <div
+        <motion.div
           className={cn(
             "flex flex-col",
             sidebarOpen ? "gap-2 pr-2" : "items-center gap-3",
           )}
+          initial="hidden"
+          animate="visible"
+          variants={{
+            hidden: {},
+            visible: {
+              transition: {
+                delayChildren: stagger(0.1, { startDelay: 0.1 }),
+              },
+            },
+          }}
         >
-          {filteredItems.map((item) => (
-            <ContextMenu key={item.id}>
-              <ContextMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  onClick={() => onSelect?.(item)}
-                  title={!sidebarOpen ? item.name : undefined}
-                  className={cn(
-                    "relative h-auto shrink-0 rounded-xl bg-transparent",
-                    "transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
-                    !sidebarOpen && item.type === "artist"
-                      ? "hover:bg-transparent"
-                      : "hover:bg-white/[0.06]",
-                    sidebarOpen
-                      ? "w-full justify-start gap-3 p-1.5"
-                      : "size-12 justify-center gap-0 p-0",
-                  )}
-                >
-                  {/* Cover */}
-                  {item.type === "playlist" && item.id === "liked-songs" ? (
-                    <div className="flex size-12 shrink-0 items-center justify-center rounded-sm bg-gradient-to-br from-violet-600 via-purple-500 to-sky-300">
-                      <Heart size={20} fill="white" className="text-white" />
-                    </div>
-                  ) : (
-                    <img
-                      src={item.icon}
-                      alt={item.name}
-                      loading="eager"
-                      referrerPolicy="no-referrer"
+          <AnimatePresence mode="popLayout">
+            {filteredItems.map((item) => (
+              <motion.div
+                key={item.id}
+                layout
+                variants={{
+                  hidden: {
+                    opacity: 0,
+                    y: -25,
+                    scale: 0.98,
+                    filter: "blur(6px)",
+                  },
+                  visible: {
+                    opacity: 1,
+                    y: 0,
+                    scale: 1,
+                    filter: "blur(0px)",
+                  },
+                }}
+                exit={{
+                  opacity: 0,
+                  y: -6,
+                  scale: 0.97,
+                  filter: "blur(4px)",
+                }}
+                transition={{
+                  duration: 0.65,
+                  ease: [0.22, 1, 0.36, 1],
+                  layout: {
+                    duration: 0.45,
+                  },
+                }}
+              >
+                <ContextMenu>
+                  <ContextMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      onClick={() => onSelect?.(item)}
+                      title={!sidebarOpen ? item.name : undefined}
                       className={cn(
-                        "size-12 shrink-0 object-cover",
-                        item.type === "artist" ? "rounded-full" : "rounded-sm",
-                      )}
-                    />
-                  )}
-
-                  {/* Item details */}
-                  <div
-                    className={cn(
-                      "grid min-w-0 flex-1 overflow-hidden",
-                      "transition-[grid-template-columns] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
-                      sidebarOpen
-                        ? "grid-cols-[1fr]"
-                        : "grid-cols-[0fr] pointer-events-none delay-300",
-                    )}
-                  >
-                    <div
-                      className={cn(
-                        "min-w-0 overflow-hidden whitespace-nowrap text-left",
-                        "origin-left transition-[opacity,transform] duration-300 ease-in-out",
+                        "relative h-auto shrink-0 rounded-xl bg-transparent",
+                        "transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                        !sidebarOpen && item.type === "artist"
+                          ? "hover:bg-transparent"
+                          : "hover:bg-white/[0.06]",
                         sidebarOpen
-                          ? "translate-x-0 scale-100 opacity-100 delay-150"
-                          : "-translate-x-1 scale-90 opacity-0 delay-0",
+                          ? "w-full justify-start gap-3 p-1.5"
+                          : "size-12 justify-center gap-0 p-0",
                       )}
                     >
-                      <p className="truncate text-sm font-medium text-[#e8dfe0]">
-                        {item.name}
-                      </p>
-
-                      <div className="mt-0.5 flex items-center gap-1 text-xs text-white/60">
-                        {item.pinned && (
-                          <Pin
-                            size={12}
-                            fill="#e8a3a0"
-                            className="shrink-0 text-[#e8a3a0]"
+                      {/* Cover */}
+                      {item.type === "playlist" && item.id === "liked-songs" ? (
+                        <div className="flex size-12 shrink-0 items-center justify-center rounded-sm bg-gradient-to-br from-violet-600 via-purple-500 to-sky-300">
+                          <Heart
+                            size={20}
+                            fill="white"
+                            className="text-white"
                           />
+                        </div>
+                      ) : (
+                        <img
+                          src={item.icon}
+                          alt={item.name}
+                          loading="eager"
+                          referrerPolicy="no-referrer"
+                          className={cn(
+                            "size-12 shrink-0 object-cover",
+                            item.type === "artist"
+                              ? "rounded-full"
+                              : "rounded-sm",
+                          )}
+                        />
+                      )}
+
+                      {/* Item details */}
+                      <div
+                        className={cn(
+                          "grid min-w-0 flex-1 overflow-hidden",
+                          "transition-[grid-template-columns] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                          sidebarOpen
+                            ? "grid-cols-[1fr]"
+                            : "grid-cols-[0fr] pointer-events-none delay-300",
                         )}
+                      >
+                        <div
+                          className={cn(
+                            "min-w-0 overflow-hidden whitespace-nowrap text-left",
+                            "origin-left transition-[opacity,transform] duration-300 ease-in-out",
+                            sidebarOpen
+                              ? "translate-x-0 scale-100 opacity-100 delay-150"
+                              : "-translate-x-1 scale-90 opacity-0 delay-0",
+                          )}
+                        >
+                          <p className="truncate text-sm font-medium text-[#e8dfe0]">
+                            {item.name}
+                          </p>
 
-                        {item.type === "artist"
-                          ? "Artist"
-                          : `Playlist · ${item.creator}`}
+                          <div className="mt-0.5 flex items-center gap-1 text-xs text-white/60">
+                            {item.pinned && (
+                              <Pin
+                                size={12}
+                                fill="#e8a3a0"
+                                className="shrink-0 text-[#e8a3a0]"
+                              />
+                            )}
+
+                            {item.type === "artist"
+                              ? "Artist"
+                              : `Playlist · ${item.creator}`}
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
-                </Button>
-              </ContextMenuTrigger>
+                    </Button>
+                  </ContextMenuTrigger>
 
-              <ContextMenuContent className="w-48 rounded-xl border-white/10 bg-[#251c1c] text-white">
-                <ContextMenuItem
-                  onSelect={() => togglePin(item.id)}
-                  className="cursor-pointer rounded-xl gap-2 focus:bg-white/10 focus:text-white"
-                >
-                  {item.pinned ? (
-                    <>
-                      <PinOff className="size-4" />
-                      Unpin
-                    </>
-                  ) : (
-                    <>
-                      <Pin className="size-4" />
-                      Pin
-                    </>
-                  )}
-                </ContextMenuItem>
-              </ContextMenuContent>
-            </ContextMenu>
-          ))}
+                  <ContextMenuContent className="w-48 rounded-xl border-white/10 bg-[#251c1c] text-white">
+                    <ContextMenuItem
+                      onSelect={() => togglePin(item.id)}
+                      className="cursor-pointer rounded-xl gap-2 focus:bg-white/10 focus:text-white"
+                    >
+                      {item.pinned ? (
+                        <>
+                          <PinOff className="size-4" />
+                          Unpin
+                        </>
+                      ) : (
+                        <>
+                          <Pin className="size-4" />
+                          Pin
+                        </>
+                      )}
+                    </ContextMenuItem>
+                  </ContextMenuContent>
+                </ContextMenu>
+              </motion.div>
+            ))}
+          </AnimatePresence>
 
           {filteredItems.length === 0 && (
-            <p
+            <motion.p
+              initial={{ opacity: 0, y: 5 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
               className={cn(
                 "py-10 text-center text-sm text-white/40",
-                "transition-opacity duration-300",
                 sidebarOpen ? "opacity-100" : "pointer-events-none opacity-0",
               )}
             >
               No results found
-            </p>
+            </motion.p>
           )}
-        </div>
+        </motion.div>
       </ScrollArea>
     </aside>
   );

@@ -1,0 +1,11 @@
+Copyright 2026 MusicApp. All rights reserved.
+
+MusicApp is an independent third-party application and is not affiliated with, endorsed by, sponsored by, or associated with Spotify AB or any of its subsidiaries.
+
+MusicApp uses Spotify's official services and APIs to provide music playback and related functionality. All music, trademarks, logos, and other Spotify-related content remain the property of their respective owners.
+
+MusicApp does not host, store, distribute, or own any music content. Music playback and access are provided through Spotify's own services and are subject to Spotify's Terms of Service.
+
+By using MusicApp, you agree to comply with all applicable third-party terms and conditions, including Spotify's Terms of Service.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. The developers are not responsible for service interruptions, data loss, or issues caused by third-party services.

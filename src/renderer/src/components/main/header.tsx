@@ -27,7 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 
-import { SearchResults } from "./searchResults";
+import { SearchResults } from "./search/searchResults";
 
 import appIcon from "@/assets/icon.png";
 

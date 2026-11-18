@@ -1,3 +1,5 @@
+import { motion } from "motion/react";
+
 import { Button } from "@/components/ui/button";
 import { Heart, Play } from "lucide-react";
 
@@ -21,9 +23,12 @@ export function SearchResult({ added, track, onAdd }: SearchResultType) {
   };
 
   return (
-    <div
-      key={track.id}
-      className="group flex min-h-[64px] items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-white/[0.07]"
+    <motion.div
+      whileHover={{
+        backgroundColor: "rgba(255,255,255,0.07)",
+      }}
+      transition={{ duration: 0.15 }}
+      className="group flex min-h-[64px] items-center gap-3 rounded-xl px-2 py-2"
     >
       <div className="relative">
         <img
@@ -80,6 +85,6 @@ export function SearchResult({ added, track, onAdd }: SearchResultType) {
           fill={added ? "currentColor" : "none"}
         />
       </Button>
-    </div>
+    </motion.div>
   );
 }
