@@ -1,0 +1,13 @@
+Music app fixes needed:
+- cooldown on search play
+- show pause/play on search result if that track is playing/paused (get from the provider)
+- Check volume logic, slider seems weird and doesn't feel like there is any difference between 50%-100%
+- Leveled volume icons based on volume percentage (vol1, vol2, vol3 icons)
+
+Pages:
+- Home
+- Playlist
+- Artist
+
+Later:
+- Playback sidebar
