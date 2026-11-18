@@ -19,6 +19,7 @@ export function SearchResults({
         <div className="flex flex-col">
           {results.map((track) => (
             <SearchResult
+              key={track.id}
               track={track}
               added={addedTrackIds.includes(track.id)}
               onAdd={onAdd}

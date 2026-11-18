@@ -13,10 +13,10 @@ importers:
         version: 1.9.0(@types/react@18.3.12)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@electron-toolkit/preload':
         specifier: ^3.0.1
-        version: 3.0.1(electron@45.3.4)
+        version: 3.0.1(electron@https://codeload.github.com/castlabs/electron-releases/tar.gz/ab2120c6a5d49d412bcb2b7e3f9c9c3e74cb0243)
       '@electron-toolkit/utils':
         specifier: ^3.0.0
-        version: 3.0.0(electron@45.3.4)
+        version: 3.0.0(electron@https://codeload.github.com/castlabs/electron-releases/tar.gz/ab2120c6a5d49d412bcb2b7e3f9c9c3e74cb0243)
       '@radix-ui/react-alert-dialog':
         specifier: ^1.1.2
         version: 1.1.2(@types/react-dom@18.3.1)(@types/react@18.3.12)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -50,6 +50,9 @@ importers:
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
+      dotenv:
+        specifier: ^18.0.10
+        version: 18.0.10
       electron-updater:
         specifier: ^6.1.7
         version: 6.3.9
@@ -109,8 +112,8 @@ importers:
         specifier: ^10.4.20
         version: 10.4.20(postcss@8.4.49)
       electron:
-        specifier: ^45.3.4
-        version: 45.3.4
+        specifier: github:castlabs/electron-releases#v45.2.1+wvcus
+        version: https://codeload.github.com/castlabs/electron-releases/tar.gz/ab2120c6a5d49d412bcb2b7e3f9c9c3e74cb0243
       electron-builder:
         specifier: ^24.13.3
         version: 24.13.3(electron-builder-squirrel-windows@24.13.3)
@@ -301,6 +304,7 @@ packages:
 
   '@electron-toolkit/preload@3.0.1':
     resolution: {integrity: sha512-EzoQmpK8jqqU8YnM5jRe0GJjGVJPke2KtANqz8QtN2JPT96ViOvProBdK5C6riCm0j1T8jjAGVQCZLQy9OVoIA==}
+    version: 3.0.1
     peerDependencies:
       electron: '>=13.0.0'
 
@@ -311,6 +315,7 @@ packages:
 
   '@electron-toolkit/utils@3.0.0':
     resolution: {integrity: sha512-GaXHDhiT7KCvMJjXdp/QqpYinq69T/Pdl49Z1XLf8mKGf63dnsODMWyrmIjEQ0z/vG7dO8qF3fvmI6Eb2lUNZA==}
+    version: 3.0.0
     peerDependencies:
       electron: '>=13.0.0'
 
@@ -1729,6 +1734,11 @@ packages:
   dotenv-expand@5.1.0:
     resolution: {integrity: sha512-YXQl1DSa4/PQyRfgrv6aoNjhasp/p4qs9FjJ4q4cQk+8m4r6k4ZSiEyytKG8f8W9gi8WsQtIObNmKd+tMzNTmA==}
 
+  dotenv@18.0.10:
+    resolution: {integrity: sha512-89FAA1xchzK2mxVWdr5F/0rldwiueXs6zJM86rO66EzekR1iBdiXRthyG+m5GvkJaFH3C2LESzamTkgndmLT2A==}
+    engines: {node: '>=12'}
+    hasBin: true
+
   dotenv@9.0.2:
     resolution: {integrity: sha512-I9OvvrHp4pIARv4+x9iuewrWycX6CcZtoAu1XrzPxc5UygMJXJZYmBsynku8IkrJwgypE5DGNjDPmPRhDCptUg==}
     engines: {node: '>=10'}
@@ -1769,8 +1779,9 @@ packages:
       '@swc/core':
         optional: true
 
-  electron@45.3.4:
-    resolution: {integrity: sha512-cqU5u6arfGd9KJvCODjj32ckxkDQbweTL3v8J51tAsKGmDWYKcAqszvie0NDKBIGl6Ze19QTL74yIAUHrqNDig==}
+  electron@https://codeload.github.com/castlabs/electron-releases/tar.gz/ab2120c6a5d49d412bcb2b7e3f9c9c3e74cb0243:
+    resolution: {tarball: https://codeload.github.com/castlabs/electron-releases/tar.gz/ab2120c6a5d49d412bcb2b7e3f9c9c3e74cb0243}
+    version: 45.2.1
     engines: {node: '>= 22.12.0'}
     hasBin: true
 
@@ -3431,17 +3442,17 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@electron-toolkit/preload@3.0.1(electron@45.3.4)':
+  '@electron-toolkit/preload@3.0.1(electron@https://codeload.github.com/castlabs/electron-releases/tar.gz/ab2120c6a5d49d412bcb2b7e3f9c9c3e74cb0243)':
     dependencies:
-      electron: 45.3.4
+      electron: https://codeload.github.com/castlabs/electron-releases/tar.gz/ab2120c6a5d49d412bcb2b7e3f9c9c3e74cb0243
 
   '@electron-toolkit/tsconfig@1.0.1(@types/node@20.17.6)':
     dependencies:
       '@types/node': 20.17.6
 
-  '@electron-toolkit/utils@3.0.0(electron@45.3.4)':
+  '@electron-toolkit/utils@3.0.0(electron@https://codeload.github.com/castlabs/electron-releases/tar.gz/ab2120c6a5d49d412bcb2b7e3f9c9c3e74cb0243)':
     dependencies:
-      electron: 45.3.4
+      electron: https://codeload.github.com/castlabs/electron-releases/tar.gz/ab2120c6a5d49d412bcb2b7e3f9c9c3e74cb0243
 
   '@electron/asar@3.2.17':
     dependencies:
@@ -3453,7 +3464,7 @@ snapshots:
     dependencies:
       debug: 4.3.7
       env-paths: 3.0.0
-      graceful-fs: 4.2.11
+      graceful-fs: 4.2.12
       progress: 2.0.3
       semver: 7.6.3
       sumchecker: 3.0.1
@@ -4909,6 +4920,8 @@ snapshots:
 
   dotenv-expand@5.1.0: {}
 
+  dotenv@18.0.10: {}
+
   dotenv@9.0.2: {}
 
   eastasianwidth@0.2.0: {}
@@ -4983,7 +4996,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  electron@45.3.4:
+  electron@https://codeload.github.com/castlabs/electron-releases/tar.gz/ab2120c6a5d49d412bcb2b7e3f9c9c3e74cb0243:
     dependencies:
       '@electron-internal/extract-zip': 1.0.8
       '@electron/get': 5.1.0
@@ -5309,7 +5322,7 @@ snapshots:
   fs-extra@9.1.0:
     dependencies:
       at-least-node: 1.0.0
-      graceful-fs: 4.2.11
+      graceful-fs: 4.2.12
       jsonfile: 6.1.0
       universalify: 2.0.1
 

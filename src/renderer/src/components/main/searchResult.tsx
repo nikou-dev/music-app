@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Heart, Play } from "lucide-react";
 
-import { useSpotifyPlayer } from "@/hooks/useSpotifyPlayer";
+import { usePlayback } from "@/contexts/playback-context";
 
 interface SearchResultType {
   added: boolean;
@@ -10,7 +10,15 @@ interface SearchResultType {
 }
 
 export function SearchResult({ added, track, onAdd }: SearchResultType) {
-  const { playTrack } = useSpotifyPlayer();
+  const { spotify } = usePlayback();
+
+  const handlePlay = async () => {
+    try {
+      await spotify.playTrack(track.id);
+    } catch (error) {
+      console.error("Failed to play track:", error);
+    }
+  };
 
   return (
     <div
@@ -27,7 +35,7 @@ export function SearchResult({ added, track, onAdd }: SearchResultType) {
           variant="ghost"
           className="absolute left-0 top-0 cursor-pointer w-full h-full transition-opacity duration-300 opacity-0 hover:opacity-100 bg-transparent hover:bg-transparent"
           onClick={async () => {
-            await playTrack(track.id);
+            await handlePlay();
           }}
         >
           <Play fill="#fff" stroke="#fff" />

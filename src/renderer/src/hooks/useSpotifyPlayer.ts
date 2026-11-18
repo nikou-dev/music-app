@@ -67,8 +67,46 @@ export function useSpotifyPlayer(): UseSpotifyPlayerReturn {
   const [state, setState] = useState<SpotifyPlaybackState | null>(null);
 
   useEffect(() => {
+    if (status !== "ready") return;
+
+    const player = playerRef.current;
+    if (!player) return;
+
+    let active = true;
+    let updating = false;
+
+    const updateState = async () => {
+      if (updating) return;
+
+      updating = true;
+
+      try {
+        const playbackState = await player.getCurrentState();
+
+        if (active && playbackState) {
+          setState(playbackState);
+        }
+      } catch (error) {
+        console.error("Failed to update Spotify playback state:", error);
+      } finally {
+        updating = false;
+      }
+    };
+
+    void updateState();
+
+    const interval = window.setInterval(() => {
+      void updateState();
+    }, 500);
+
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [status]);
+
+  useEffect(() => {
     let cancelled = false;
-    let player: SpotifyPlayer | null = null;
 
     async function initialize() {
       try {
@@ -76,7 +114,7 @@ export function useSpotifyPlayer(): UseSpotifyPlayerReturn {
 
         if (cancelled) return;
 
-        player = new window.Spotify.Player({
+        const player = new window.Spotify.Player({
           name: "My Music App",
           volume: 0.5,
 
@@ -95,7 +133,7 @@ export function useSpotifyPlayer(): UseSpotifyPlayerReturn {
           },
         });
 
-        playerRef.current = player;
+        playerRef.current = player as any;
 
         player.addListener("ready", ({ device_id }) => {
           if (cancelled) return;
@@ -117,7 +155,7 @@ export function useSpotifyPlayer(): UseSpotifyPlayerReturn {
         });
 
         player.addListener("player_state_changed", (playbackState) => {
-          setState(playbackState);
+          setState(playbackState as any);
         });
 
         const errorEvents = [

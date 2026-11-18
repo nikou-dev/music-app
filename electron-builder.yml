@@ -1,23 +1,33 @@
-appId: com.electron.app
-productName: shadcn-electron-app
+appId: com.musicapp.app
+productName: MusicApp
 directories:
   buildResources: build
 files:
+  - out/**/*
+  - .env
   - "!**/.vscode/*"
   - "!src/*"
   - "!electron.vite.config.{js,ts,mjs,cjs}"
   - "!{.eslintignore,.eslintrc.cjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}"
   - "!{.env,.env.*,.npmrc,pnpm-lock.yaml}"
   - "!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}"
+extraResources:
+  - from: .env
+    to: .env
 asarUnpack:
   - resources/**
 win:
-  executableName: shadcn-electron-app
+  executableName: MusicApp
+  icon: build/icon.ico
+  target:
+    - nsis
 nsis:
   artifactName: ${name}-${version}-setup.${ext}
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}
   createDesktopShortcut: always
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
 mac:
   entitlementsInherit: build/entitlements.mac.plist
   extendInfo:
@@ -41,5 +51,5 @@ npmRebuild: false
 publish:
   provider: generic
   url: https://example.com/auto-updates
-electronDownload:
-  mirror: https://npmmirror.com/mirrors/electron/
+electronDist: node_modules/electron/dist
+afterSign: ./build/sign-vmp.js

@@ -23,16 +23,17 @@ declare global {
     nextTrack(): Promise<void>;
     previousTrack(): Promise<void>;
     setVolume(volume: number): Promise<void>;
+    getCurrentState(): Promise<SpotifyPlaybackState | null>;
 
     addListener(
       event: "ready",
       callback: (data: { device_id: string }) => void,
-    ): boolean;
+    ): void;
 
     addListener(
       event: "not_ready",
       callback: (data: { device_id: string }) => void,
-    ): boolean;
+    ): void;
 
     addListener(
       event:
@@ -41,12 +42,12 @@ declare global {
         | "account_error"
         | "playback_error",
       callback: (data: { message: string }) => void,
-    ): boolean;
+    ): void;
 
     addListener(
       event: "player_state_changed",
       callback: (state: SpotifyPlaybackState | null) => void,
-    ): boolean;
+    ): void;
   }
 
   interface SpotifyPlaybackState {

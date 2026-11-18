@@ -19,7 +19,6 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 
 import { usePlayback } from "@/contexts/playback-context";
-import { useSpotifyPlayer } from "@/hooks/useSpotifyPlayer";
 
 import { getCoverColor } from "@/lib/cover-color";
 
@@ -39,15 +38,17 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
   const { track, liked, toggleLike } = usePlayback();
 
   const {
-    isReady,
-    state,
-    pause,
-    resume,
-    nextTrack,
-    previousTrack,
-    seek,
-    setVolume,
-  } = useSpotifyPlayer();
+    spotify: {
+      isReady,
+      state,
+      pause,
+      resume,
+      nextTrack,
+      previousTrack,
+      setVolume,
+      seek,
+    },
+  } = usePlayback();
 
   const [coverColor, setCoverColor] = useState("#241112");
   const [volume, setVolumeValue] = useState(0.5);
@@ -116,11 +117,11 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
     void previousTrack().catch(console.error);
   };
 
-  // const handleProgressChange = (value: number[]) => {
-  //   const position = value[0] ?? 0;
+  const handleProgressChange = (value: number[]) => {
+    const position = value[0] ?? 0;
 
-  //   void seek(position * 1000).catch(console.error);
-  // };
+    void seek(position * 1000).catch(console.error);
+  };
 
   const handleVolumeChange = (value: number[]) => {
     const newVolume = (value[0] ?? 0) / 100;
@@ -255,12 +256,13 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
           </span>
 
           <Slider
-            value={[volume * 100]}
+            value={[progress]}
             min={0}
-            max={100}
+            max={duration || 1}
             step={1}
-            onValueChange={handleVolumeChange}
-            className="w-[100px] shrink-0 cursor-pointer"
+            onValueChange={handleProgressChange}
+            className="w-full cursor-pointer"
+            disabled={!isReady || duration === 0}
           />
 
           <span className="w-8 text-[11px] tabular-nums text-white/70">

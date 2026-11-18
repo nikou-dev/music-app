@@ -7,6 +7,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { useSpotifyPlayer } from "@/hooks/useSpotifyPlayer";
+
 export interface Track {
   id: string;
   title: string;
@@ -45,6 +47,8 @@ interface PlaybackContextType {
   liked: boolean;
   setLiked: (liked: boolean) => void;
   toggleLike: () => void;
+
+  spotify: ReturnType<typeof useSpotifyPlayer>;
 }
 
 const VOLUME_KEY = "playback-volume";
@@ -73,6 +77,8 @@ interface PlaybackProviderProps {
 }
 
 export function PlaybackProvider({ children }: PlaybackProviderProps) {
+  const spotify = useSpotifyPlayer();
+
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const [track, setTrack] = useState<Track | null>(null);
@@ -169,6 +175,28 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
     localStorage.setItem(MUTED_KEY, muted.toString());
   }, [muted]);
 
+  // Sync Spotify playback state
+  useEffect(() => {
+    const state = spotify.state;
+
+    if (!state) return;
+
+    const currentTrack = state.track_window.current_track;
+
+    setTrack({
+      id: currentTrack.id,
+      title: currentTrack.name,
+      artist: currentTrack.artists.map((artist) => artist.name).join(", "),
+      cover: currentTrack.album.images[0]?.url ?? "",
+      spotifyUri: currentTrack.uri,
+      duration: state.duration / 1000,
+    });
+
+    setPaused(state.paused);
+    setProgress(state.position / 1000);
+    setDuration(state.duration / 1000);
+  }, [spotify.state]);
+
   const play = async () => {
     const audio = audioRef.current;
 
@@ -240,6 +268,8 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
         liked,
         setLiked,
         toggleLike,
+
+        spotify,
       }}
     >
       {children}

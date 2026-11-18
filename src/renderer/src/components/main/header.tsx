@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
 import {
-  Music2,
   Home,
   Search,
   Compass,
@@ -29,6 +28,8 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 
 import { SearchResults } from "./searchResults";
+
+import appIcon from "@/assets/icon.png";
 
 interface AppHeaderProps {
   loggedIn: boolean;
@@ -113,9 +114,7 @@ export function Header({
     <header className="relative flex h-[62px] w-full shrink-0 items-center justify-between border-b border-white/5 bg-black/50 backdrop-blur-xl px-4 text-white [-webkit-app-region:drag]">
       {/* Left: Branding */}
       <div className="flex w-[25%] items-center gap-2 [-webkit-app-region:drag]">
-        <div className="flex size-9 items-center justify-center rounded-xl bg-white/10">
-          <Music2 className="size-5" />
-        </div>
+        <img src={appIcon} width={25} height={25} />
 
         <span className="text-sm font-semibold tracking-tight">Music App</span>
       </div>

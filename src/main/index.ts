@@ -1,4 +1,13 @@
-import { app, shell, BrowserWindow, ipcMain } from "electron";
+import dotenv from "dotenv";
+import path from "node:path";
+import { app, shell, BrowserWindow, ipcMain, components } from "electron";
+
+dotenv.config({
+  path: app.isPackaged
+    ? path.join(process.resourcesPath, ".env")
+    : path.resolve(process.cwd(), ".env"),
+});
+
 import { electronApp, optimizer, is } from "@electron-toolkit/utils";
 import { type Server } from "node:http";
 import { join } from "path";
@@ -31,6 +40,7 @@ function createWindow(): void {
     minHeight: 500,
 
     title: "Music App",
+    icon: path.join(app.getAppPath(), "build/icon.png"),
 
     frame: false,
     titleBarStyle: "hidden",
@@ -64,9 +74,36 @@ function createWindow(): void {
 // This method will be called when Electron has finished
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  await components.whenReady();
+
+  console.log("Widevine status:", components.status());
+
+  // Restore Spotify session
+  try {
+    const session = await refreshSpotifySession();
+
+    if (session) {
+      spotifyAccessToken = session.token;
+      spotifyAccessTokenExpiresAt = session.expiry;
+
+      const isValid = await validateSpotifySession(
+        spotifyAccessToken,
+        spotifyAccessTokenExpiresAt,
+      );
+
+      if (!isValid) {
+        spotifyAccessToken = null;
+        spotifyAccessTokenExpiresAt = 0;
+        await deleteSpotifyRefreshToken();
+      }
+    }
+  } catch (error) {
+    console.error("Failed to restore Spotify session:", error);
+  }
+
   // Set app user model id for windows
-  electronApp.setAppUserModelId("com.electron");
+  electronApp.setAppUserModelId("com.musicapp");
 
   // Default open or close DevTools by F12 in development
   // and ignore CommandOrControl + R in production.
