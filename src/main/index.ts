@@ -164,6 +164,17 @@ app.whenReady().then(() => {
     );
   });
 
+  ipcMain.handle("spotify:get-access-token", () => {
+    if (!spotifyAccessToken) return null;
+
+    if (Date.now() >= spotifyAccessTokenExpiresAt) {
+      spotifyAccessToken = null;
+      return null;
+    }
+
+    return spotifyAccessToken;
+  });
+
   ipcMain.handle("spotify:profile", async () => {
     return getSpotifyProfile(spotifyAccessToken);
   });

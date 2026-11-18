@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 
 import { usePlayback } from "@/contexts/playback-context";
+import { useSpotifyPlayer } from "@/hooks/useSpotifyPlayer";
 
 import { getCoverColor } from "@/lib/cover-color";
 
@@ -27,7 +28,7 @@ interface PlayerFooterProps {
   onPrevious?: () => void;
 }
 
-function formatTime(seconds: number) {
+function formatTime(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
   const remaining = Math.floor(seconds % 60);
 
@@ -35,31 +36,29 @@ function formatTime(seconds: number) {
 }
 
 export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
-  let {
-    track,
-    paused,
-    togglePlayback,
-    progress,
-    duration,
+  const { track, liked, toggleLike } = usePlayback();
+
+  const {
+    isReady,
+    state,
+    pause,
+    resume,
+    nextTrack,
+    previousTrack,
     seek,
-    volume,
     setVolume,
-    muted,
-    toggleMute,
-    setMuted,
-    liked,
-    toggleLike,
-  } = usePlayback();
+  } = useSpotifyPlayer();
 
   const [coverColor, setCoverColor] = useState("#241112");
+  const [volume, setVolumeValue] = useState(0.5);
+  const [muted, setMuted] = useState(false);
+  const [previousVolume, setPreviousVolume] = useState(0.5);
+
+  const paused = state?.paused ?? true;
+  const progress = (state?.position ?? 0) / 1000;
+  const duration = (state?.duration ?? 0) / 1000;
 
   useEffect(() => {
-    // if (!track)
-    //   track = {
-    //     cover:
-    //       "https://i.scdn.co/image/ab67616d0000b273c435ae51e1d314f3ecea02a0",
-    //   } as any;
-
     if (!track?.cover) {
       setCoverColor("#241112");
       return;
@@ -78,6 +77,10 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
     };
   }, [track?.cover]);
 
+  useEffect(() => {
+    console.log("Spotify player ready:", isReady);
+  }, [isReady]);
+
   const footerGradient = `linear-gradient(
     90deg,
     ${coverColor} 0%,
@@ -85,16 +88,64 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
     #120b0b 100%
   )`;
 
-  const handleProgressChange = (value: number[]) => {
-    seek(value[0] ?? 0);
+  const handlePlayback = async () => {
+    if (!isReady) return;
+
+    if (paused) {
+      await resume();
+    } else {
+      await pause();
+    }
   };
 
-  const handleVolumeChange = (value: number[]) => {
-    setVolume((value[0] ?? 0) / 100);
+  const handleNext = () => {
+    if (onNext) {
+      onNext();
+      return;
+    }
 
+    void nextTrack().catch(console.error);
+  };
+
+  const handlePrevious = () => {
+    if (onPrevious) {
+      onPrevious();
+      return;
+    }
+
+    void previousTrack().catch(console.error);
+  };
+
+  // const handleProgressChange = (value: number[]) => {
+  //   const position = value[0] ?? 0;
+
+  //   void seek(position * 1000).catch(console.error);
+  // };
+
+  const handleVolumeChange = (value: number[]) => {
+    const newVolume = (value[0] ?? 0) / 100;
+
+    setVolumeValue(newVolume);
+    setPreviousVolume(newVolume);
+    setMuted(newVolume === 0);
+
+    if (isReady) {
+      void setVolume(newVolume).catch(console.error);
+    }
+  };
+
+  const handleMute = () => {
     if (muted) {
       setMuted(false);
+      setVolumeValue(previousVolume);
+      void setVolume(previousVolume).catch(console.error);
+      return;
     }
+
+    setPreviousVolume(volume);
+    setMuted(true);
+    setVolumeValue(0);
+    void setVolume(0).catch(console.error);
   };
 
   return (
@@ -107,6 +158,7 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
         {track?.cover && (
           <img
             src={track.cover}
+            alt=""
             className="size-14 shrink-0 rounded-sm object-cover"
           />
         )}
@@ -118,6 +170,7 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
           >
             {track?.title ?? "No track selected"}
           </span>
+
           <span
             className="cursor-pointer truncate text-xs text-white/70"
             onClick={() => console.log("Open artist page")}
@@ -129,12 +182,14 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
         <Button
           variant="ghost"
           size="icon"
-          className="size-8 rounded-sm shrink-0 text-white/80 hover:bg-white/10 hover:text-white"
+          className="size-8 shrink-0 rounded-sm text-white/80 hover:bg-white/10 hover:text-white"
           onClick={toggleLike}
           disabled={!track}
         >
           <Heart
-            className={`size-[17px] ${liked ? "fill-current text-pink-400" : ""}`}
+            className={`size-[17px] ${
+              liked ? "fill-current text-pink-400" : ""
+            }`}
           />
         </Button>
       </div>
@@ -154,7 +209,8 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
             variant="ghost"
             size="icon"
             className="size-7 rounded-sm text-white hover:bg-white/10"
-            onClick={onPrevious}
+            onClick={handlePrevious}
+            disabled={!isReady}
           >
             <SkipBack className="size-[19px] fill-current" />
           </Button>
@@ -163,8 +219,8 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
             variant="ghost"
             size="icon"
             className="size-8 rounded-sm text-white hover:bg-white/10"
-            onClick={togglePlayback}
-            disabled={!track}
+            onClick={() => void handlePlayback().catch(console.error)}
+            disabled={!isReady}
           >
             {paused ? (
               <Play className="size-[22px] fill-current" />
@@ -177,7 +233,8 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
             variant="ghost"
             size="icon"
             className="size-7 rounded-sm text-white hover:bg-white/10"
-            onClick={onNext}
+            onClick={handleNext}
+            disabled={!isReady}
           >
             <SkipForward className="size-[19px] fill-current" />
           </Button>
@@ -198,13 +255,12 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
           </span>
 
           <Slider
-            value={[progress]}
+            value={[volume * 100]}
             min={0}
-            max={duration || 1}
+            max={100}
             step={1}
-            onValueChange={handleProgressChange}
-            className="flex-1 cursor-pointer text-white"
-            disabled={!track}
+            onValueChange={handleVolumeChange}
+            className="w-[100px] shrink-0 cursor-pointer"
           />
 
           <span className="w-8 text-[11px] tabular-nums text-white/70">
@@ -228,7 +284,7 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
             variant="ghost"
             size="icon"
             className="size-8 rounded-sm text-white/70 hover:bg-white/10 hover:text-white"
-            onClick={toggleMute}
+            onClick={handleMute}
           >
             {muted ? (
               <VolumeOff className="size-[18px] shrink-0 text-white/80" />
@@ -244,6 +300,7 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
             step={1}
             onValueChange={handleVolumeChange}
             className="w-[100px] cursor-pointer"
+            disabled={!isReady}
           />
         </div>
 
