@@ -265,7 +265,7 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
             max={duration || 1}
             step={1}
             onValueChange={handleProgressChange}
-            className="w-full cursor-pointer"
+            className="w-full cursor-pointer [&>span:first-child]:!bg-white/20 [&>span:first-child>span]:!bg-white"
             disabled={!isReady || duration === 0}
           />
 
@@ -305,7 +305,7 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
             max={100}
             step={1}
             onValueChange={handleVolumeChange}
-            className="w-[100px] cursor-pointer"
+            className="w-[100px] cursor-pointer [&>span:first-child]:!bg-white/20 [&>span:first-child>span]:!bg-white"
             disabled={!isReady}
           />
         </div>
