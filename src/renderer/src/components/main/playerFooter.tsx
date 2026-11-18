@@ -185,7 +185,7 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
         <Button
           variant="ghost"
           size="icon"
-          className="size-8 shrink-0 rounded-sm text-white/80 hover:bg-white/10 hover:text-white"
+          className="size-8 shrink-0 rounded-xl text-white/80 hover:bg-white/10 hover:text-white"
           onClick={() => {
             if (track) toggleLike(track as any);
           }}
@@ -215,7 +215,7 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
             size="icon"
             className="size-7 rounded-sm text-white hover:bg-white/10"
             onClick={handlePrevious}
-            disabled={!isReady}
+            disabled={!isReady || !track}
           >
             <SkipBack className="size-[19px] fill-current" />
           </Button>
@@ -225,7 +225,7 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
             size="icon"
             className="size-8 rounded-sm text-white hover:bg-white/10"
             onClick={() => void handlePlayback().catch(console.error)}
-            disabled={!isReady}
+            disabled={!isReady || !track}
           >
             {paused ? (
               <Play className="size-[22px] fill-current" />
@@ -239,7 +239,7 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
             size="icon"
             className="size-7 rounded-sm text-white hover:bg-white/10"
             onClick={handleNext}
-            disabled={!isReady}
+            disabled={!isReady || !track}
           >
             <SkipForward className="size-[19px] fill-current" />
           </Button>
