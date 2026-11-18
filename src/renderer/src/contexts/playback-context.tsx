@@ -45,8 +45,8 @@ interface PlaybackContextType {
   toggleLike: () => void;
 }
 
-const VOLUME_KEY = "music-app-volume";
-const MUTED_KEY = "music-app-muted";
+const VOLUME_KEY = "playback-volume";
+const MUTED_KEY = "playback-muted";
 
 function getSavedVolume(): number {
   const saved = localStorage.getItem(VOLUME_KEY);
