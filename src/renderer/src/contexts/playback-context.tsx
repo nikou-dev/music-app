@@ -46,7 +46,10 @@ interface PlaybackContextType {
   // Likes
   liked: boolean;
   setLiked: (liked: boolean) => void;
-  toggleLike: () => void;
+
+  likedTracks: SpotifyTrack[];
+  isLiked: (trackId: string) => boolean;
+  toggleLike: (track: SpotifyTrack) => void;
 
   spotify: ReturnType<typeof useSpotifyPlayer>;
 }
@@ -92,6 +95,18 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
   const [duration, setDuration] = useState(0);
 
   const [liked, setLiked] = useState(false);
+
+  const [likedTracks, setLikedTracks] = useState<SpotifyTrack[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("liked_tracks") ?? "[]");
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem("liked_tracks", JSON.stringify(likedTracks));
+  }, [likedTracks]);
 
   // Initialize audio element
   useEffect(() => {
@@ -239,8 +254,18 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
     setProgress(audio.currentTime);
   };
 
-  const toggleLike = () => {
-    setLiked((previous) => !previous);
+  const isLiked = (trackId: string) => {
+    return likedTracks.some((track) => track.id === trackId);
+  };
+
+  const toggleLike = (track: SpotifyTrack) => {
+    setLikedTracks((prev) => {
+      if (prev.some((item) => item.id === track.id)) {
+        return prev.filter((item) => item.id !== track.id);
+      }
+
+      return [...prev, track];
+    });
   };
 
   return (
@@ -267,6 +292,9 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
 
         liked,
         setLiked,
+
+        likedTracks,
+        isLiked,
         toggleLike,
 
         spotify,

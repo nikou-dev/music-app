@@ -35,7 +35,9 @@ function formatTime(seconds: number): string {
 }
 
 export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
-  const { track, liked, toggleLike } = usePlayback();
+  const { track, isLiked, toggleLike } = usePlayback();
+
+  const liked = track ? isLiked(track.id) : false;
 
   const {
     spotify: {
@@ -166,14 +168,14 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
 
         <div className="flex min-w-0 flex-col">
           <span
-            className="cursor-pointer truncate text-sm font-medium"
+            className="cursor-pointer truncate text-sm font-medium hover:underline"
             onClick={() => console.log("Open album page")}
           >
             {track?.title ?? "No track selected"}
           </span>
 
           <span
-            className="cursor-pointer truncate text-xs text-white/70"
+            className="cursor-pointer truncate text-xs text-white/70 hover:underline"
             onClick={() => console.log("Open artist page")}
           >
             {track?.artist ?? "Unknown artist"}
@@ -184,11 +186,13 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
           variant="ghost"
           size="icon"
           className="size-8 shrink-0 rounded-sm text-white/80 hover:bg-white/10 hover:text-white"
-          onClick={toggleLike}
+          onClick={() => {
+            if (track) toggleLike(track as any);
+          }}
           disabled={!track}
         >
           <Heart
-            className={`size-[17px] ${
+            className={`size-[17px] transition-colors ${
               liked ? "fill-current text-pink-400" : ""
             }`}
           />

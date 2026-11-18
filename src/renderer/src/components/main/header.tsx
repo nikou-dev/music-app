@@ -29,6 +29,8 @@ import { toast } from "sonner";
 
 import { SearchResults } from "./search/searchResults";
 
+import { usePlayback } from "@/contexts/playback-context";
+
 import appIcon from "@/assets/icon.png";
 
 interface AppHeaderProps {
@@ -50,25 +52,16 @@ export function Header({
   onDiscover,
   onSettings,
 }: AppHeaderProps) {
+  const { likedTracks, toggleLike } = usePlayback();
+
   const [maximized, setMaximized] = useState<boolean>(false);
 
   const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [search, setSearch] = useState<string>("");
 
   const [results, setResults] = useState<SpotifyTrack[]>([]);
-  const [likedTracks, setLikedTracks] = useState<SpotifyTrack[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem("liked_tracks") ?? "[]");
-    } catch {
-      return [];
-    }
-  });
 
   const addedTrackIds = likedTracks.map((track) => track.id);
-
-  useEffect(() => {
-    localStorage.setItem("liked_tracks", JSON.stringify(likedTracks));
-  }, [likedTracks]);
 
   useEffect(() => {
     if (searchTimeout.current) {
@@ -99,15 +92,7 @@ export function Header({
   }, [search, loggedIn]);
 
   const handleAddTrack = (track: SpotifyTrack) => {
-    setLikedTracks((prev) => {
-      const alreadyLiked = prev.some((item) => item.id === track.id);
-
-      if (alreadyLiked) {
-        return prev.filter((item) => item.id !== track.id);
-      }
-
-      return [...prev, track];
-    });
+    toggleLike(track);
   };
 
   return (
