@@ -1,0 +1,431 @@
+import { useMemo, useState } from "react";
+
+import {
+  Plus,
+  Search,
+  List,
+  Pin,
+  Heart,
+  X,
+  PanelLeftClose,
+  PanelLeftOpen,
+} from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { cn } from "@/lib/utils";
+
+type BaseLibraryItem = {
+  id: string;
+  name: string;
+  icon: string;
+  pinned: boolean;
+  order?: number;
+};
+
+type ArtistLibraryItem = BaseLibraryItem & {
+  type: "artist";
+};
+
+type PlaylistLibraryItem = BaseLibraryItem & {
+  type: "playlist";
+  creator: string;
+};
+
+type LibraryItem = ArtistLibraryItem | PlaylistLibraryItem;
+
+type Filter = "all" | "playlist" | "artist" | "downloaded";
+
+const sampleItems: LibraryItem[] = [
+  {
+    id: "liked-songs",
+    type: "playlist",
+    name: "Liked Songs",
+    icon: "",
+    creator: "N",
+    pinned: true,
+    order: 1,
+  },
+  {
+    id: "juice-wrld",
+    type: "artist",
+    name: "Juice WRLD",
+    icon: "https://i.scdn.co/image/ab6761610000e5eb23a60030944f7853c21565ef",
+    pinned: false,
+    order: 2,
+  },
+  {
+    id: "my-playlist",
+    type: "playlist",
+    name: "My Playlist",
+    icon: "https://i.scdn.co/image/ab67616d00001e02372ca255a143183cd85aa8a6",
+    creator: "N",
+    pinned: false,
+    order: 3,
+  },
+];
+
+interface LibrarySidebarProps {
+  onCreate?: () => void;
+  onSelect?: (item: LibraryItem) => void;
+}
+
+const animation = "duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]";
+
+const collapseSection = cn(
+  "grid shrink-0 overflow-hidden",
+  "transition-[grid-template-rows,opacity,margin]",
+  animation,
+);
+
+export function LibrarySidebar({ onCreate, onSelect }: LibrarySidebarProps) {
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+
+  const [items] = useState<LibraryItem[]>(sampleItems);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [search, setSearch] = useState("");
+
+  const filteredItems = useMemo(() => {
+    return items
+      .filter((item) => {
+        const matchesSearch = item.name
+          .toLowerCase()
+          .includes(search.toLowerCase());
+
+        const matchesFilter =
+          filter === "all" ||
+          (filter === "playlist" && item.type === "playlist") ||
+          (filter === "artist" && item.type === "artist");
+
+        return matchesSearch && matchesFilter;
+      })
+      .sort((a, b) => {
+        if (a.pinned !== b.pinned) {
+          return Number(b.pinned) - Number(a.pinned);
+        }
+
+        return (a.order ?? Infinity) - (b.order ?? Infinity);
+      });
+  }, [items, filter, search]);
+
+  const filters = [
+    { label: "Playlists", value: "playlist" as const },
+    { label: "Artists", value: "artist" as const },
+  ];
+
+  return (
+    <aside
+      className={cn(
+        "flex h-full shrink-0 flex-col overflow-hidden",
+        "border border-white/[0.06]",
+        "bg-gradient-to-br from-[#30201c] via-[#351e1d] to-[#251c1c]",
+        "text-[#e8dfe0]",
+        "transition-[width,min-width,max-width,padding]",
+        animation,
+        sidebarOpen
+          ? "w-[320px] min-w-[260px] max-w-[380px] p-4"
+          : "w-[76px] min-w-[76px] max-w-[76px] p-2",
+      )}
+    >
+      {/* Header */}
+      <div
+        className={cn(
+          "flex h-9 shrink-0 items-center",
+          "transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+          sidebarOpen ? "mb-4 justify-between" : "mb-2 justify-center mt-4",
+        )}
+      >
+        {/* Library title */}
+        <div
+          className={cn(
+            "grid min-w-0 overflow-hidden",
+            "transition-[grid-template-columns]",
+            animation,
+            sidebarOpen
+              ? "flex-1 grid-cols-[1fr]"
+              : "w-0 grid-cols-[0fr] pointer-events-none",
+          )}
+        >
+          <div
+            className={cn(
+              "min-w-0 overflow-hidden whitespace-nowrap",
+              "transition-[opacity,transform] duration-300 ease-in-out",
+              sidebarOpen
+                ? "translate-x-0 opacity-100 delay-100"
+                : "-translate-x-1 opacity-0 delay-0",
+            )}
+          >
+            <h2 className="text-base font-bold tracking-tight">Your Library</h2>
+          </div>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1">
+          {/* Create button */}
+          <div
+            className={cn(
+              "grid overflow-hidden",
+              "transition-[grid-template-columns,margin]",
+              animation,
+              sidebarOpen
+                ? "mr-0 grid-cols-[1fr]"
+                : "pointer-events-none mr-[-4px] grid-cols-[0fr]",
+            )}
+          >
+            <div
+              className={cn(
+                "min-w-0 overflow-hidden",
+                "transition-[opacity,transform] duration-300 ease-in-out",
+                sidebarOpen
+                  ? "translate-x-0 opacity-100 delay-100"
+                  : "translate-x-1 opacity-0 delay-0",
+              )}
+            >
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onCreate}
+                tabIndex={sidebarOpen ? 0 : -1}
+                className="h-9 gap-2 whitespace-nowrap rounded-full bg-black/15 px-3 text-white hover:bg-white/10 hover:text-white"
+              >
+                <Plus size={18} />
+                Create
+              </Button>
+            </div>
+          </div>
+
+          {/* Sidebar toggle */}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setSidebarOpen((open) => !open)}
+            className={cn(
+              "transition-all duration-500 shrink-0 rounded-xl p-0 text-white/70 hover:bg-white/10 hover:text-white",
+              sidebarOpen ? "size-9" : "size-12 mb-4",
+            )}
+          >
+            {sidebarOpen ? (
+              <PanelLeftClose size={16} />
+            ) : (
+              <PanelLeftOpen size={16} />
+            )}
+          </Button>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div
+        className={cn(
+          collapseSection,
+          sidebarOpen
+            ? "mb-4 grid-rows-[1fr] opacity-100"
+            : "pointer-events-none mb-0 grid-rows-[0fr] opacity-0",
+        )}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div
+            className={cn(
+              "flex gap-2 transition-opacity duration-300",
+              sidebarOpen ? "opacity-100 delay-100" : "opacity-0 delay-0",
+            )}
+          >
+            {filters.map((item) => (
+              <Button
+                key={item.value}
+                variant="ghost"
+                size="sm"
+                tabIndex={sidebarOpen ? 0 : -1}
+                onClick={() =>
+                  setFilter((current) =>
+                    current === item.value ? "all" : item.value,
+                  )
+                }
+                className={cn(
+                  "h-8 rounded-full px-3 text-xs font-medium",
+                  filter === item.value
+                    ? "bg-white text-[#30201c] hover:bg-white/90 hover:text-[#30201c]"
+                    : "bg-white/[0.10] text-white hover:bg-white/[0.16] hover:text-white",
+                )}
+              >
+                {item.label}
+              </Button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Search and sorting */}
+      <div
+        className={cn(
+          collapseSection,
+          sidebarOpen
+            ? "mb-4 grid-rows-[1fr] opacity-100"
+            : "pointer-events-none mb-0 grid-rows-[0fr] opacity-0",
+        )}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div
+            className={cn(
+              "flex min-w-0 items-center gap-2",
+              "transition-[opacity,transform] duration-300 ease-in-out",
+              sidebarOpen
+                ? "translate-y-0 opacity-100 delay-100"
+                : "-translate-y-1 opacity-0 delay-0",
+            )}
+          >
+            {searchOpen ? (
+              <div className="flex min-w-0 flex-1 items-center gap-1">
+                <div className="relative min-w-0 flex-1">
+                  <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-white/50" />
+
+                  <Input
+                    autoFocus={sidebarOpen}
+                    tabIndex={sidebarOpen ? 0 : -1}
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search library"
+                    className="h-9 w-full rounded-xl border border-white/10 bg-black/20 pl-8 text-sm text-white shadow-none placeholder:text-white/40 focus-visible:border-white/10 focus-visible:ring-0"
+                  />
+                </div>
+
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  tabIndex={sidebarOpen ? 0 : -1}
+                  onClick={() => {
+                    setSearch("");
+                    setSearchOpen(false);
+                  }}
+                  className="size-9 shrink-0 rounded-xl text-white/60 hover:bg-white/10 hover:text-white"
+                >
+                  <X size={16} />
+                </Button>
+              </div>
+            ) : (
+              <Button
+                variant="ghost"
+                size="icon"
+                tabIndex={sidebarOpen ? 0 : -1}
+                onClick={() => setSearchOpen(true)}
+                className="size-9 shrink-0 rounded-xl text-white/70 hover:bg-white/10 hover:text-white"
+              >
+                <Search size={17} />
+              </Button>
+            )}
+
+            <Button
+              variant="ghost"
+              size="sm"
+              tabIndex={sidebarOpen ? 0 : -1}
+              className="ml-auto h-9 shrink-0 gap-2 rounded-xl px-2 text-sm text-white/75 hover:bg-white/10 hover:text-white"
+            >
+              Recents
+              <List size={17} />
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Library items */}
+      <ScrollArea className="min-h-0 flex-1">
+        <div
+          className={cn(
+            "flex flex-col",
+            sidebarOpen ? "gap-2 pr-2" : "items-center gap-3",
+          )}
+        >
+          {filteredItems.map((item) => (
+            <Button
+              key={item.id}
+              variant="ghost"
+              onClick={() => onSelect?.(item)}
+              title={!sidebarOpen ? item.name : undefined}
+              className={cn(
+                "relative rounded-xl h-auto shrink-0 bg-transparent",
+                "transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                !sidebarOpen && item.type === "artist"
+                  ? "hover:bg-transparent"
+                  : "hover:bg-white/[0.06]",
+                sidebarOpen
+                  ? "w-full justify-start gap-3 p-1.5"
+                  : "size-12 justify-center gap-0 p-0",
+              )}
+            >
+              {/* Cover */}
+              {item.type === "playlist" && item.id === "liked-songs" ? (
+                <div className="flex size-12 shrink-0 items-center justify-center rounded-sm bg-gradient-to-br from-violet-600 via-purple-500 to-sky-300">
+                  <Heart size={20} fill="white" className="text-white" />
+                </div>
+              ) : (
+                <img
+                  src={item.icon}
+                  alt={item.name}
+                  loading="eager"
+                  referrerPolicy="no-referrer"
+                  className={cn(
+                    "size-12 shrink-0 object-cover",
+                    item.type === "artist" ? "rounded-full" : "rounded-sm",
+                  )}
+                />
+              )}
+
+              {/* Item details */}
+              <div
+                className={cn(
+                  "grid min-w-0 flex-1 overflow-hidden",
+                  "transition-[grid-template-columns] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                  sidebarOpen
+                    ? "grid-cols-[1fr]"
+                    : "grid-cols-[0fr] pointer-events-none delay-300",
+                )}
+              >
+                <div
+                  className={cn(
+                    "min-w-0 overflow-hidden whitespace-nowrap text-left",
+                    "origin-left transition-[opacity,transform] duration-300 ease-in-out",
+                    sidebarOpen
+                      ? "translate-x-0 scale-100 opacity-100 delay-150"
+                      : "-translate-x-1 scale-90 opacity-0 delay-0",
+                  )}
+                >
+                  <p className="truncate text-sm font-medium text-[#e8dfe0]">
+                    {item.name}
+                  </p>
+
+                  <div className="mt-0.5 flex items-center gap-1 text-xs text-white/60">
+                    {item.pinned && (
+                      <Pin
+                        size={12}
+                        fill="#e8a3a0"
+                        className="shrink-0 text-[#e8a3a0]"
+                      />
+                    )}
+
+                    {item.type === "artist"
+                      ? "Artist"
+                      : `Playlist · ${item.creator}`}
+                  </div>
+                </div>
+              </div>
+            </Button>
+          ))}
+
+          {filteredItems.length === 0 && (
+            <p
+              className={cn(
+                "py-10 text-center text-sm text-white/40",
+                "transition-opacity duration-300",
+                sidebarOpen ? "opacity-100" : "pointer-events-none opacity-0",
+              )}
+            >
+              No results found
+            </p>
+          )}
+        </div>
+      </ScrollArea>
+    </aside>
+  );
+}
+
+export default LibrarySidebar;

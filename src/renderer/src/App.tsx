@@ -1,20 +1,18 @@
 import { useEffect } from "react";
 
-import { Header } from "./components/main/header";
-import { PlayerFooter } from "./components/main/playerFooter";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
-import { PlaybackSidebar } from "./components/main/playbackSidebar";
-import { Sidebar } from "./components/main/sidebar";
+import { Header } from "@/components/main/header";
+import { PlayerFooter } from "@/components/main/playerFooter";
+
+import { PlaybackSidebar } from "@/components/main/playbackSidebar";
+import { LibrarySidebar } from "@/components/main/librarySidebar";
 
 import { PlaybackProvider } from "@/contexts/playback-context";
 
-export function MainView() {
-  return (
-    <div className="w-full h-full bg-yellow-500">
-      <h2>Main view</h2>
-    </div>
-  );
-}
+import { HomePage } from "./pages/home";
+import { SidebarProvider } from "./components/ui/sidebar";
+
 function App(): JSX.Element {
   // Set application title.
   useEffect(() => {
@@ -23,15 +21,19 @@ function App(): JSX.Element {
 
   return (
     <PlaybackProvider>
-      <div className="h-screen w-full flex flex-col items-center justify-start">
-        <Header />
-        <div className="w-full h-full flex flex-row">
-          <Sidebar />
-          <MainView />
-          <PlaybackSidebar />
-        </div>
-        <PlayerFooter />
-      </div>
+      <SidebarProvider>
+        <TooltipProvider>
+          <div className="h-screen w-full flex flex-col items-center justify-start">
+            <Header />
+            <div className="w-full h-full flex flex-row">
+              <LibrarySidebar />
+              <HomePage />
+              <PlaybackSidebar />
+            </div>
+            <PlayerFooter />
+          </div>
+        </TooltipProvider>
+      </SidebarProvider>
     </PlaybackProvider>
   );
 }

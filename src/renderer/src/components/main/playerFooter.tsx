@@ -66,7 +66,7 @@ export function PlayerFooter({
 
   return (
     <footer
-      className="fixed inset-x-0 bottom-0 z-50 flex h-[72px] items-center justify-between gap-4 overflow-hidden border-t border-white/5 px-3 text-white"
+      className="z-50 flex h-20 w-full items-center justify-between gap-4 overflow-hidden border-t border-t-white/10 px-3 text-white"
       style={{ background: gradient }}
     >
       {/* Track information */}
@@ -96,7 +96,7 @@ export function PlayerFooter({
         <Button
           variant="ghost"
           size="icon"
-          className="size-8 shrink-0 text-white/80 hover:bg-white/10 hover:text-white"
+          className="size-8 rounded-sm shrink-0 text-white/80 hover:bg-white/10 hover:text-white"
           onClick={toggleLike}
           disabled={!track}
         >
@@ -112,7 +112,7 @@ export function PlayerFooter({
           <Button
             variant="ghost"
             size="icon"
-            className="size-7 text-white/60 hover:bg-white/10 hover:text-white"
+            className="size-7 rounded-sm text-white/60 hover:bg-white/10 hover:text-white"
           >
             <Shuffle className="size-[17px]" />
           </Button>
@@ -120,7 +120,7 @@ export function PlayerFooter({
           <Button
             variant="ghost"
             size="icon"
-            className="size-7 text-white hover:bg-white/10"
+            className="size-7 rounded-sm text-white hover:bg-white/10"
             onClick={onPrevious}
           >
             <SkipBack className="size-[19px] fill-current" />
@@ -129,7 +129,7 @@ export function PlayerFooter({
           <Button
             variant="ghost"
             size="icon"
-            className="size-8 text-white hover:bg-white/10"
+            className="size-8 rounded-sm text-white hover:bg-white/10"
             onClick={togglePlayback}
             disabled={!track}
           >
@@ -143,7 +143,7 @@ export function PlayerFooter({
           <Button
             variant="ghost"
             size="icon"
-            className="size-7 text-white hover:bg-white/10"
+            className="size-7 rounded-sm text-white hover:bg-white/10"
             onClick={onNext}
           >
             <SkipForward className="size-[19px] fill-current" />
@@ -152,7 +152,7 @@ export function PlayerFooter({
           <Button
             variant="ghost"
             size="icon"
-            className="size-7 text-white/60 hover:bg-white/10 hover:text-white"
+            className="size-7 rounded-sm text-white/60 hover:bg-white/10 hover:text-white"
           >
             <Repeat className="size-[17px]" />
           </Button>
@@ -170,7 +170,7 @@ export function PlayerFooter({
             max={duration || 1}
             step={1}
             onValueChange={handleProgressChange}
-            className="flex-1 cursor-pointer"
+            className="flex-1 cursor-pointer text-white"
             disabled={!track}
           />
 
@@ -185,7 +185,7 @@ export function PlayerFooter({
         <Button
           variant="ghost"
           size="icon"
-          className="size-8 text-white/70 hover:bg-white/10 hover:text-white"
+          className="size-8 rounded-sm text-white/70 hover:bg-white/10 hover:text-white"
         >
           <Mic2 className="size-[18px]" />
         </Button>
@@ -194,7 +194,7 @@ export function PlayerFooter({
           <Button
             variant="ghost"
             size="icon"
-            className="size-8 text-white/70 hover:bg-white/10 hover:text-white"
+            className="size-8 rounded-sm text-white/70 hover:bg-white/10 hover:text-white"
             onClick={toggleMute}
           >
             {muted ? (
@@ -221,7 +221,7 @@ export function PlayerFooter({
         <Button
           variant="ghost"
           size="icon"
-          className="size-8 text-white/70 hover:bg-white/10 hover:text-white"
+          className="size-8 rounded-sm text-white/70 hover:bg-white/10 hover:text-white"
         >
           <PictureInPicture2 className="size-[17px]" />
         </Button>
@@ -229,7 +229,7 @@ export function PlayerFooter({
         <Button
           variant="ghost"
           size="icon"
-          className="size-8 text-white/70 hover:bg-white/10 hover:text-white"
+          className="size-8 rounded-sm text-white/70 hover:bg-white/10 hover:text-white"
         >
           <Expand className="size-[17px]" />
         </Button>

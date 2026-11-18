@@ -36,7 +36,7 @@ export function Header({
     <header className="relative flex h-[62px] w-full shrink-0 items-center justify-between border-b border-white/5 bg-[#120d0d] px-4 text-white [-webkit-app-region:drag]">
       {/* Left: Branding */}
       <div className="flex w-[25%] items-center gap-2 [-webkit-app-region:drag]">
-        <div className="flex size-9 items-center justify-center rounded-lg bg-white/10">
+        <div className="flex size-9 items-center justify-center rounded-xl bg-white/10">
           <Music2 className="size-5" />
         </div>
 
@@ -72,7 +72,7 @@ export function Header({
           <Button
             variant="ghost"
             size="icon"
-            className="size-8 shrink-0 rounded-lg text-white/70 hover:bg-white/10 hover:text-white [app-region:no-drag]"
+            className="size-8 shrink-0 rounded-xl text-white/70 hover:bg-white/10 hover:text-white [app-region:no-drag]"
             onClick={onDiscover}
             title="Discover"
           >
@@ -86,7 +86,7 @@ export function Header({
         <Button
           variant="ghost"
           size="icon"
-          className="size-9 text-white/60 hover:bg-white/10 hover:text-white [app-region:no-drag]"
+          className="size-9 rounded-xl text-white/60 hover:bg-white/10 hover:text-white [app-region:no-drag]"
           onClick={onSettings}
           title="Settings"
         >
@@ -99,7 +99,7 @@ export function Header({
         <Button
           variant="ghost"
           size="icon"
-          className="size-9 text-white/70 hover:bg-white/10 hover:text-white [app-region:no-drag]"
+          className="size-9 rounded-sm text-white/70 hover:bg-white/10 hover:text-white [app-region:no-drag]"
           onClick={async () => {
             await window.electronAPI.minimize();
           }}
@@ -111,7 +111,7 @@ export function Header({
         <Button
           variant="ghost"
           size="icon"
-          className="size-9 text-white/70 hover:bg-white/10 hover:text-white [app-region:no-drag]"
+          className="size-9 rounded-sm text-white/70 hover:bg-white/10 hover:text-white [app-region:no-drag]"
           onClick={async () => {
             const maximized = await window.electronAPI.maximize();
             setMaximized(maximized);
@@ -128,7 +128,7 @@ export function Header({
         <Button
           variant="ghost"
           size="icon"
-          className="size-9 text-white/70 hover:bg-red-500 hover:text-white [app-region:no-drag]"
+          className="size-9 rounded-sm text-white/70 hover:bg-red-500 hover:text-white [app-region:no-drag]"
           onClick={async () => {
             await window.electronAPI.close();
           }}
