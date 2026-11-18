@@ -2,8 +2,7 @@ import { shell } from "electron";
 import { randomBytes, createHash } from "node:crypto";
 import { createServer, type Server } from "node:http";
 
-const SPOTIFY_CLIENT_ID = "9100c881271a4ffba838365e57159f55";
-const SPOTIFY_REDIRECT_URI = "http://127.0.0.1:8888/callback";
+import { getSpotifyConfig } from "./config";
 
 const SPOTIFY_SCOPES = [
   "streaming",
@@ -34,15 +33,17 @@ function generateCodeChallenge(verifier: string): string {
 }
 
 export async function loginWithSpotify(): Promise<LoginResponse> {
+  const { clientId, redirectUri, redirectUrl } = getSpotifyConfig();
+
   const codeVerifier = generateCodeVerifier();
   const codeChallenge = generateCodeChallenge(codeVerifier);
   const state = randomBytes(16).toString("hex");
 
   const params = new URLSearchParams({
     response_type: "code",
-    client_id: SPOTIFY_CLIENT_ID,
+    client_id: clientId,
     scope: SPOTIFY_SCOPES.join(" "),
-    redirect_uri: SPOTIFY_REDIRECT_URI,
+    redirect_uri: redirectUri,
     code_challenge_method: "S256",
     code_challenge: codeChallenge,
     state,
@@ -54,7 +55,7 @@ export async function loginWithSpotify(): Promise<LoginResponse> {
     let settled = false;
 
     const server = createServer(async (req, res) => {
-      const callbackUrl = new URL(req.url ?? "/", SPOTIFY_REDIRECT_URI);
+      const callbackUrl = new URL(req.url ?? "/", redirectUrl);
 
       if (callbackUrl.pathname !== "/callback") {
         res.writeHead(404);
@@ -117,10 +118,10 @@ export async function loginWithSpotify(): Promise<LoginResponse> {
               "Content-Type": "application/x-www-form-urlencoded",
             },
             body: new URLSearchParams({
-              client_id: SPOTIFY_CLIENT_ID,
+              client_id: clientId,
               grant_type: "authorization_code",
               code,
-              redirect_uri: SPOTIFY_REDIRECT_URI,
+              redirect_uri: redirectUri,
               code_verifier: codeVerifier,
             }),
           },
@@ -237,7 +238,7 @@ export async function loginWithSpotify(): Promise<LoginResponse> {
       }
     });
 
-    server.listen(8888, "127.0.0.1", async () => {
+    server.listen(Number(redirectUrl.port), redirectUrl.hostname, async () => {
       try {
         await shell.openExternal(authUrl);
       } catch (error) {

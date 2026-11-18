@@ -45,20 +45,6 @@ function App(): JSX.Element {
     void restoreSession();
   }, []);
 
-  // useEffect(() => {
-  //   const getProfile = async () => {
-  //     try {
-  //       const profile = await window.electronAPI.spotify.getProfile();
-  //       setProfile(profile);
-  //     } catch (error) {
-  //       console.error("Failed to get profile:", error);
-  //       setProfile(null);
-  //     }
-  //   };
-
-  //   void getProfile();
-  // }, [loggedIn]);
-
   useEffect(() => {
     console.log(profile);
   }, [profile]);

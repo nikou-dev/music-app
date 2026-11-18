@@ -2,7 +2,7 @@ import { app, safeStorage } from "electron";
 import { readFile, writeFile, unlink } from "node:fs/promises";
 import { join } from "node:path";
 
-const SPOTIFY_CLIENT_ID = "9100c881271a4ffba838365e57159f55";
+import { getSpotifyConfig } from "./config";
 
 const TOKEN_PATH = join(app.getPath("userData"), "spotify-refresh-token.dat");
 
@@ -22,22 +22,24 @@ export interface RefreshedSpotifySession {
 export async function saveSpotifyRefreshToken(
   refreshToken: string,
 ): Promise<void> {
-  if (!safeStorage.isEncryptionAvailable()) {
+  const available = await safeStorage.isAsyncEncryptionAvailable();
+  if (!available) {
     throw new Error("Electron secure storage is unavailable.");
   }
 
-  const encrypted = safeStorage.encryptString(refreshToken);
+  const encrypted = await safeStorage.encryptStringAsync(refreshToken);
   await writeFile(TOKEN_PATH, encrypted);
 }
 
 export async function loadSpotifyRefreshToken(): Promise<string | null> {
   try {
-    if (!safeStorage.isEncryptionAvailable()) {
+    if (!(await safeStorage.isAsyncEncryptionAvailable())) {
       throw new Error("Electron secure storage is unavailable.");
     }
 
     const encrypted = await readFile(TOKEN_PATH);
-    return safeStorage.decryptString(encrypted);
+    const decrypted = await safeStorage.decryptStringAsync(encrypted);
+    return decrypted.result;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
       return null;
@@ -58,6 +60,8 @@ export async function deleteSpotifyRefreshToken(): Promise<void> {
 }
 
 export async function refreshSpotifySession(): Promise<RefreshedSpotifySession | null> {
+  const { clientId } = getSpotifyConfig();
+
   const refreshToken = await loadSpotifyRefreshToken();
 
   if (!refreshToken) {
@@ -72,7 +76,7 @@ export async function refreshSpotifySession(): Promise<RefreshedSpotifySession |
     body: new URLSearchParams({
       grant_type: "refresh_token",
       refresh_token: refreshToken,
-      client_id: SPOTIFY_CLIENT_ID,
+      client_id: clientId,
     }),
   });
 

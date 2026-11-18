@@ -183,40 +183,6 @@ export function Header({
 
       {/* Right: App controls */}
       <div className="flex w-[25%] items-center justify-end gap-2 [-webkit-app-region:drag]">
-        {/* <Button
-          variant="ghost"
-          size="icon"
-          className={`size-9 rounded-xl transition-colors [app-region:no-drag] ${
-            loggedIn
-              ? "text-[#1ed760] hover:bg-[#1ed760]/10 hover:text-[#1ed760]"
-              : "text-white/60 hover:bg-white/10 hover:text-white"
-          }`}
-          onClick={async () => {
-            if (!loggedIn) {
-              try {
-                await window.electronAPI.spotify.login();
-                setLoggedIn(true);
-
-                toast("Login Successful!");
-              } catch (error) {
-                console.error("Spotify login failed:", error);
-                toast("Login Failed!");
-              }
-            } else {
-              await window.electronAPI.spotify.logout();
-              setLoggedIn(false);
-
-              toast("Logged Out.");
-            }
-          }}
-          title={loggedIn ? "Logout" : "Login"}
-        >
-          {loggedIn ? (
-            <LogOut className="size-[17px]" />
-          ) : (
-            <LogIn className="size-[17px]" />
-          )}
-        </Button> */}
         <DropdownMenu>
           <DropdownMenuTrigger
             className="[-webkit-app-region:no-drag] flex size-9 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-white/5 p-0 text-white outline-none transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/20"
@@ -263,7 +229,10 @@ export function Header({
               </>
             )}
 
-            <DropdownMenuItem className="cursor-pointer rounded-xl focus:bg-white/10 focus:text-white">
+            <DropdownMenuItem
+              className="cursor-pointer rounded-xl focus:bg-white/10 focus:text-white"
+              onClick={() => onSettings?.()}
+            >
               <Settings className="mr-2 size-4" />
               Settings
             </DropdownMenuItem>
