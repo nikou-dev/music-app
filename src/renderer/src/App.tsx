@@ -5,19 +5,20 @@ import { Toaster } from "@/components/ui/sonner";
 
 import { Header } from "@/components/main/header";
 import { PlayerFooter } from "@/components/main/playerFooter";
-
 import { PlaybackSidebar } from "@/components/main/playbackSidebar";
 import { LibrarySidebar } from "@/components/main/librarySidebar";
+import { AnimatedBackground } from "./components/main/animated-background";
 
-import { PlaybackProvider } from "@/contexts/playback-context";
+import { PlaybackProvider, usePlayback } from "@/contexts/playback-context";
 
 import { HomePage } from "./pages/home";
 
-function App(): JSX.Element {
-  const [loggedIn, setLoggedIn] = useState<boolean>(false);
+function AppContent(): JSX.Element {
+  const { track } = usePlayback();
+
+  const [loggedIn, setLoggedIn] = useState(false);
   const [profile, setProfile] = useState<SpotifyUser | null>(null);
 
-  // Set application title.
   useEffect(() => {
     document.title = "Music App";
   }, []);
@@ -45,29 +46,43 @@ function App(): JSX.Element {
     void restoreSession();
   }, []);
 
-  useEffect(() => {
-    console.log(profile);
-  }, [profile]);
-
   return (
-    <PlaybackProvider>
-      <TooltipProvider>
-        <div className="h-screen w-full flex flex-col items-center justify-start">
+    <TooltipProvider>
+      <div className="relative flex h-screen w-full flex-col items-center justify-start overflow-hidden">
+        <AnimatedBackground
+          imageSrc={
+            track?.cover ??
+            "https://i.scdn.co/image/ab67616d0000b273c435ae51e1d314f3ecea02a0"
+          }
+        />
+
+        <div className="relative z-10 flex h-full w-full flex-col">
           <Header
             loggedIn={loggedIn}
             setLoggedIn={setLoggedIn}
             profile={profile}
             setProfile={setProfile}
           />
-          <div className="w-full h-full flex flex-row">
+
+          <div className="flex min-h-0 w-full flex-1 flex-row">
             <LibrarySidebar />
             <HomePage />
             <PlaybackSidebar />
           </div>
+
           <PlayerFooter />
         </div>
-      </TooltipProvider>
+      </div>
+
       <Toaster theme="dark" />
+    </TooltipProvider>
+  );
+}
+
+function App(): JSX.Element {
+  return (
+    <PlaybackProvider>
+      <AppContent />
     </PlaybackProvider>
   );
 }

@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+
 import {
   Heart,
   Shuffle,
@@ -15,11 +17,12 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
+
 import { usePlayback } from "@/contexts/playback-context";
 
-interface PlayerFooterProps {
-  gradient?: string;
+import { getCoverColor } from "@/lib/cover-color";
 
+interface PlayerFooterProps {
   onNext?: () => void;
   onPrevious?: () => void;
 }
@@ -31,12 +34,8 @@ function formatTime(seconds: number) {
   return `${minutes}:${remaining.toString().padStart(2, "0")}`;
 }
 
-export function PlayerFooter({
-  gradient = "linear-gradient(90deg, #572326 0%, #241112 45%, #120b0b 100%)",
-  onNext,
-  onPrevious,
-}: PlayerFooterProps) {
-  const {
+export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
+  let {
     track,
     paused,
     togglePlayback,
@@ -51,6 +50,40 @@ export function PlayerFooter({
     liked,
     toggleLike,
   } = usePlayback();
+
+  const [coverColor, setCoverColor] = useState("#241112");
+
+  useEffect(() => {
+    // if (!track)
+    //   track = {
+    //     cover:
+    //       "https://i.scdn.co/image/ab67616d0000b273c435ae51e1d314f3ecea02a0",
+    //   } as any;
+
+    if (!track?.cover) {
+      setCoverColor("#241112");
+      return;
+    }
+
+    let active = true;
+
+    getCoverColor(track.cover).then((color) => {
+      if (active) {
+        setCoverColor(color);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [track?.cover]);
+
+  const footerGradient = `linear-gradient(
+    90deg,
+    ${coverColor} 0%,
+    #1a1112 55%,
+    #120b0b 100%
+  )`;
 
   const handleProgressChange = (value: number[]) => {
     seek(value[0] ?? 0);
@@ -67,7 +100,7 @@ export function PlayerFooter({
   return (
     <footer
       className="z-50 flex h-20 w-full items-center justify-between gap-4 overflow-hidden border-t border-t-white/10 px-3 text-white"
-      style={{ background: gradient }}
+      style={{ background: footerGradient }}
     >
       {/* Track information */}
       <div className="flex w-[30%] min-w-0 items-center gap-3">

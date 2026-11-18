@@ -133,7 +133,7 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
     setLiked(false);
 
     if (track) {
-      audio.src = track.src;
+      audio.src = track.src as string;
       audio.load();
     } else {
       audio.removeAttribute("src");

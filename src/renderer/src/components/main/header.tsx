@@ -110,7 +110,7 @@ export function Header({
   };
 
   return (
-    <header className="relative flex h-[62px] w-full shrink-0 items-center justify-between border-b border-white/5 bg-[#120d0d] px-4 text-white [-webkit-app-region:drag]">
+    <header className="relative flex h-[62px] w-full shrink-0 items-center justify-between border-b border-white/5 bg-black/50 backdrop-blur-xl px-4 text-white [-webkit-app-region:drag]">
       {/* Left: Branding */}
       <div className="flex w-[25%] items-center gap-2 [-webkit-app-region:drag]">
         <div className="flex size-9 items-center justify-center rounded-xl bg-white/10">
@@ -126,7 +126,7 @@ export function Header({
         <Button
           variant="ghost"
           size="icon"
-          className="size-10 shrink-0 rounded-xl bg-white/10 text-white hover:bg-white/15 [app-region:no-drag]"
+          className="size-10 shrink-0 rounded-xl border border-white/10 bg-white/5 text-white transition-colors hover:bg-white/10 hover:text-white [app-region:no-drag]"
           onClick={onHome}
         >
           <Home className="size-5" />
