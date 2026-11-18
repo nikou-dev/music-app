@@ -10,6 +10,9 @@ function createWindow(): void {
     height: 800,
     show: true,
 
+    minWidth: 875,
+    minHeight: 500,
+
     title: "Music App",
 
     frame: false,

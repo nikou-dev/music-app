@@ -69,3 +69,7 @@
   -ms-touch-select: none;
   -webkit-user-select: none;
 }
+
+body {
+  background: #000;
+}
