@@ -12,7 +12,9 @@ export interface Track {
   title: string;
   artist: string;
   cover: string;
-  src: string;
+  src?: string;
+  spotifyUri?: string;
+  duration: number;
 }
 
 interface PlaybackContextType {

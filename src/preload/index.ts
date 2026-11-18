@@ -6,6 +6,16 @@ const customElectronAPI = {
   close: () => ipcRenderer.invoke("app:close"),
   minimize: () => ipcRenderer.invoke("app:minimize"),
   maximize: () => ipcRenderer.invoke("app:maximize"),
+
+  spotify: {
+    login: () => ipcRenderer.invoke("spotify:login"),
+    logout: () => ipcRenderer.invoke("spotify:logout"),
+    restoreSession: () => ipcRenderer.invoke("spotify:restore-session"),
+    validateSession: () => ipcRenderer.invoke("spotify:validate-session"),
+    getAccessToken: () => ipcRenderer.invoke("spotify:get-access-token"),
+    getProfile: () => ipcRenderer.invoke("spotify:profile"),
+    search: (query: string) => ipcRenderer.invoke("spotify:search", query),
+  },
 };
 
 // Use `contextBridge` APIs to expose Electron APIs to

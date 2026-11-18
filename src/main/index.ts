@@ -1,7 +1,24 @@
 import { app, shell, BrowserWindow, ipcMain } from "electron";
-import { join } from "path";
 import { electronApp, optimizer, is } from "@electron-toolkit/utils";
+import { type Server } from "node:http";
+import { join } from "path";
+
+import { loginWithSpotify } from "./spotify/login";
+import { searchSpotifyTracks } from "./spotify/search";
+import { validateSpotifySession } from "./spotify/validate";
+import {
+  saveSpotifyRefreshToken,
+  deleteSpotifyRefreshToken,
+  refreshSpotifySession,
+} from "./spotify/refresh";
+
 import icon from "../../resources/icon.png?asset";
+import { getSpotifyProfile } from "./spotify/profile";
+
+let spotifyAccessToken: string | null = null;
+let spotifyAccessTokenExpiresAt = 0;
+
+let spotifyServer: Server | null = null;
 
 function createWindow(): void {
   // Create the browser window.
@@ -81,6 +98,82 @@ app.whenReady().then(() => {
   ipcMain.handle("app:close", (event) => {
     const window = BrowserWindow.fromWebContents(event.sender);
     window?.close();
+  });
+
+  ipcMain.handle("spotify:login", async () => {
+    const data = await loginWithSpotify();
+
+    spotifyServer = data.server;
+
+    spotifyAccessToken = data.result.token;
+    spotifyAccessTokenExpiresAt = data.result.expiry;
+
+    await saveSpotifyRefreshToken(data.result.refreshToken);
+
+    return {
+      token: data.result.token,
+      expiry: data.result.expiry,
+    };
+  });
+
+  ipcMain.handle("spotify:restore-session", async () => {
+    const session = await refreshSpotifySession();
+
+    if (!session) {
+      spotifyAccessToken = null;
+      spotifyAccessTokenExpiresAt = 0;
+
+      return false;
+    }
+
+    spotifyAccessToken = session.token;
+    spotifyAccessTokenExpiresAt = session.expiry;
+
+    const isValid = await validateSpotifySession(
+      spotifyAccessToken,
+      spotifyAccessTokenExpiresAt,
+    );
+
+    if (!isValid) {
+      spotifyAccessToken = null;
+      spotifyAccessTokenExpiresAt = 0;
+
+      await deleteSpotifyRefreshToken();
+    }
+
+    return isValid;
+  });
+
+  ipcMain.handle("spotify:logout", async () => {
+    if (spotifyServer?.listening) {
+      spotifyServer.closeAllConnections();
+      spotifyServer.close();
+      spotifyServer = null;
+    }
+
+    spotifyAccessToken = null;
+    spotifyAccessTokenExpiresAt = 0;
+
+    await deleteSpotifyRefreshToken();
+  });
+
+  ipcMain.handle("spotify:validate-session", async () => {
+    return validateSpotifySession(
+      spotifyAccessToken,
+      spotifyAccessTokenExpiresAt,
+    );
+  });
+
+  ipcMain.handle("spotify:profile", async () => {
+    return getSpotifyProfile(spotifyAccessToken);
+  });
+
+  ipcMain.handle("spotify:search", async (_, query: string) => {
+    return await searchSpotifyTracks(
+      spotifyAccessToken,
+      spotifyAccessTokenExpiresAt,
+      query,
+    );
   });
 
   createWindow();

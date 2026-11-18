@@ -84,6 +84,13 @@
   -moz-user-select: none;
   -ms-touch-select: none;
   -webkit-user-select: none;
+
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
 }
 
 body {
