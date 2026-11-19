@@ -13,6 +13,7 @@ interface UseSpotifyPlayerReturn {
   nextTrack: () => Promise<void>;
   previousTrack: () => Promise<void>;
   seek: (positionMs: number) => Promise<void>;
+  volume: number;
   setVolume: (volume: number) => Promise<void>;
   state: SpotifyPlaybackState | null;
 }
@@ -65,6 +66,17 @@ export function useSpotifyPlayer(): UseSpotifyPlayerReturn {
   const [status, setStatus] = useState<PlayerStatus>("initializing");
   const [deviceId, setDeviceId] = useState<string | null>(null);
   const [state, setState] = useState<SpotifyPlaybackState | null>(null);
+
+  const [volume, setVolumeState] = useState(() => {
+    const saved = localStorage.getItem("playback-volume");
+    const value = saved === null ? 0.5 : Number(saved);
+
+    return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0.5;
+  });
+
+  useEffect(() => {
+    localStorage.setItem("playback-volume", volume.toString());
+  }, [volume]);
 
   useEffect(() => {
     if (status !== "ready") return;
@@ -257,9 +269,14 @@ export function useSpotifyPlayer(): UseSpotifyPlayerReturn {
     await playerRef.current?.seek(positionMs);
   }, []);
 
-  const setVolume = useCallback(async (volume: number) => {
-    await playerRef.current?.setVolume(Math.max(0, Math.min(1, volume)));
-  }, []);
+  const setVolume = async (value: number) => {
+    const nextVolume = Math.max(0, Math.min(1, value));
+
+    if (!playerRef.current) return;
+
+    await playerRef.current.setVolume(nextVolume);
+    setVolumeState(nextVolume);
+  };
 
   return {
     status,
@@ -272,6 +289,7 @@ export function useSpotifyPlayer(): UseSpotifyPlayerReturn {
     nextTrack,
     previousTrack,
     seek,
+    volume,
     setVolume,
     state,
   };

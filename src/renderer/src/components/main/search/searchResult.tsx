@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { motion } from "motion/react";
 
@@ -17,16 +17,22 @@ export function SearchResult({ added, track, onAdd }: SearchResultType) {
   const { spotify, track: playingTrack } = usePlayback();
 
   const [playCooldown, setPlayCooldown] = useState(false);
-  const [paused, setPaused] = useState(true);
+
+  const paused = spotify.state?.paused ?? true;
+  const isCurrentTrack = playingTrack?.id === track.id;
 
   const handlePlay = async () => {
-    if (playCooldown) return;
+    if (playCooldown || !spotify.isReady) return;
 
-    if (playingTrack && playingTrack.id === track.id) {
-      if (paused) {
-        spotify.resume();
-      } else {
-        spotify.pause();
+    if (isCurrentTrack) {
+      try {
+        if (paused) {
+          await spotify.resume();
+        } else {
+          await spotify.pause();
+        }
+      } catch (error) {
+        console.error("Failed to toggle playback:", error);
       }
 
       return;
@@ -45,10 +51,6 @@ export function SearchResult({ added, track, onAdd }: SearchResultType) {
     }
   };
 
-  useEffect(() => {
-    setPaused(spotify.state?.paused ?? true);
-  }, [spotify.state]);
-
   return (
     <motion.div
       whileHover={{
@@ -63,14 +65,15 @@ export function SearchResult({ added, track, onAdd }: SearchResultType) {
           alt=""
           className="size-12 shrink-0 rounded-sm bg-white/10 object-cover"
         />
+
         <Button
           variant="ghost"
-          className="absolute left-0 top-0 cursor-pointer w-full h-full transition-opacity duration-300 opacity-0 hover:opacity-100 bg-transparent hover:bg-transparent"
-          onClick={async () => {
-            await handlePlay();
-          }}
+          size="icon"
+          className="absolute inset-0 size-full cursor-pointer bg-transparent opacity-0 transition-opacity duration-300 hover:bg-transparent hover:opacity-100"
+          onClick={() => void handlePlay()}
+          disabled={playCooldown || !spotify.isReady}
         >
-          {playingTrack?.id === track.id && !paused ? (
+          {isCurrentTrack && !paused ? (
             <Pause fill="#fff" stroke="#fff" />
           ) : (
             <Play fill="#fff" stroke="#fff" />

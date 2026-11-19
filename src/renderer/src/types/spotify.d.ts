@@ -22,7 +22,8 @@ declare global {
     seek(positionMs: number): Promise<void>;
     nextTrack(): Promise<void>;
     previousTrack(): Promise<void>;
-    setVolume(volume: number): Promise<void>;
+    volume: number;
+    setVolume: (volume: number) => Promise<void>;
     getCurrentState(): Promise<SpotifyPlaybackState | null>;
 
     addListener(

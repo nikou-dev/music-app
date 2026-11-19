@@ -37,31 +37,43 @@ function formatTime(seconds: number): string {
 }
 
 export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
-  const { track, isLiked, toggleLike } = usePlayback();
+  const { track, isLiked, toggleLike, spotify } = usePlayback();
 
   const liked = track ? isLiked(track.id) : false;
 
   const {
-    spotify: {
-      isReady,
-      state,
-      pause,
-      resume,
-      nextTrack,
-      previousTrack,
-      setVolume,
-      seek,
-    },
-  } = usePlayback();
+    isReady,
+    state,
+    volume,
+    pause,
+    resume,
+    nextTrack,
+    previousTrack,
+    setVolume,
+    seek,
+  } = spotify;
 
   const [coverColor, setCoverColor] = useState("#241112");
-  const [volume, setVolumeValue] = useState(0.5);
-  const [muted, setMuted] = useState(false);
-  const [previousVolume, setPreviousVolume] = useState(0.5);
+
+  const [previousVolume, setPreviousVolume] = useState(() => {
+    const saved = localStorage.getItem("playback-previous-volume");
+
+    if (saved === null) return 0.5;
+
+    const value = Number(saved);
+
+    return Number.isFinite(value) ? Math.max(0.01, Math.min(1, value)) : 0.5;
+  });
+
+  const muted = volume === 0;
 
   const paused = state?.paused ?? true;
   const progress = (state?.position ?? 0) / 1000;
   const duration = (state?.duration ?? 0) / 1000;
+
+  useEffect(() => {
+    localStorage.setItem("playback-previous-volume", previousVolume.toString());
+  }, [previousVolume]);
 
   useEffect(() => {
     if (!track?.cover) {
@@ -130,26 +142,20 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
   const handleVolumeChange = (value: number[]) => {
     const newVolume = (value[0] ?? 0) / 100;
 
-    setVolumeValue(newVolume);
-    setPreviousVolume(newVolume);
-    setMuted(newVolume === 0);
-
-    if (isReady) {
-      void setVolume(newVolume).catch(console.error);
+    if (volume > 0) {
+      setPreviousVolume(volume);
     }
+
+    void setVolume(newVolume).catch(console.error);
   };
 
   const handleMute = () => {
     if (muted) {
-      setMuted(false);
-      setVolumeValue(previousVolume);
       void setVolume(previousVolume).catch(console.error);
       return;
     }
 
     setPreviousVolume(volume);
-    setMuted(true);
-    setVolumeValue(0);
     void setVolume(0).catch(console.error);
   };
 
