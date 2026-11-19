@@ -28,7 +28,11 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import LikedSongsCover from "./likedSongsCover";
 
 import { useContent } from "@/contexts/contentProvider";
+
 import type { PageType } from "@/App";
+import type { Track } from "@/contexts/playbackContext";
+
+import { PlaylistCover } from "./playlistCover";
 
 type BaseLibraryItem = {
   id: string;
@@ -45,13 +49,14 @@ type ArtistLibraryItem = BaseLibraryItem & {
 type PlaylistLibraryItem = BaseLibraryItem & {
   type: "playlist";
   creator: string;
+  tracks: Track[];
 };
 
 type LibraryItem = ArtistLibraryItem | PlaylistLibraryItem;
 
 type Filter = "all" | "playlist" | "artist" | "downloaded";
 
-const sampleItems: LibraryItem[] = [
+const baseItems: LibraryItem[] = [
   {
     id: "liked-songs",
     type: "playlist",
@@ -60,29 +65,12 @@ const sampleItems: LibraryItem[] = [
     creator: "You",
     pinned: true,
     order: 1,
-  },
-  {
-    id: "juice-wrld",
-    type: "artist",
-    name: "Juice WRLD",
-    icon: "https://i.scdn.co/image/ab6761610000e5eb23a60030944f7853c21565ef",
-    pinned: false,
-    order: 2,
-  },
-  {
-    id: "my-playlist",
-    type: "playlist",
-    name: "My Playlist",
-    icon: "https://i.scdn.co/image/ab67616d00001e02372ca255a143183cd85aa8a6",
-    creator: "N",
-    pinned: false,
-    order: 3,
+    tracks: [],
   },
 ];
 
 interface LibrarySidebarProps {
   setCurrentPage: (x: PageType) => void;
-  onCreate?: () => void;
 }
 
 const animation = "duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]";
@@ -93,11 +81,8 @@ const collapseSection = cn(
   animation,
 );
 
-export function LibrarySidebar({
-  setCurrentPage,
-  onCreate,
-}: LibrarySidebarProps) {
-  const { setOpenPlaylistId } = useContent();
+export function LibrarySidebar({ setCurrentPage }: LibrarySidebarProps) {
+  const { setOpenPlaylistId, createPlaylist, playlists } = useContent();
 
   const [sidebarOpen, setSidebarOpen] = useState(() => {
     const saved = localStorage.getItem("library-sidebar-open");
@@ -105,7 +90,8 @@ export function LibrarySidebar({
     return saved !== null ? saved === "true" : true;
   });
 
-  const [items, setItems] = useState<LibraryItem[]>(sampleItems);
+  const [items, setItems] = useState<LibraryItem[]>(baseItems);
+
   const [filter, setFilter] = useState<Filter>("all");
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -113,6 +99,39 @@ export function LibrarySidebar({
   useEffect(() => {
     localStorage.setItem("library-sidebar-open", String(sidebarOpen));
   }, [sidebarOpen]);
+
+  useEffect(() => {
+    setItems((current) => {
+      const existingItems = new Map<string, LibraryItem>(
+        current.map((item) => [item.id, item]),
+      );
+
+      const playlistItems: PlaylistLibraryItem[] = playlists.map((playlist) => {
+        const existing = existingItems.get(playlist.id);
+
+        return {
+          id: playlist.id,
+          type: "playlist",
+          name: playlist.name,
+          icon: "",
+          creator: playlist.creatorId
+            ? (playlist.creatorName ?? "Unknown")
+            : "You",
+          pinned: existing?.pinned ?? false,
+          order: existing?.order,
+          tracks: playlist.tracks,
+        };
+      });
+
+      return [
+        baseItems[0],
+        ...playlistItems,
+        ...current.filter(
+          (item): item is ArtistLibraryItem => item.type === "artist",
+        ),
+      ];
+    });
+  }, [playlists]);
 
   const filteredItems = useMemo(() => {
     return items
@@ -129,6 +148,9 @@ export function LibrarySidebar({
         return matchesSearch && matchesFilter;
       })
       .sort((a, b) => {
+        if (a.id === "liked-songs") return -1;
+        if (b.id === "liked-songs") return 1;
+
         if (a.pinned !== b.pinned) {
           return Number(b.pinned) - Number(a.pinned);
         }
@@ -176,6 +198,14 @@ export function LibrarySidebar({
         return item;
       });
     });
+  };
+
+  const handleCreatePlaylist = () => {
+    const success = createPlaylist(`My Playlist ${playlists.length}`);
+
+    if (!success) {
+      console.log("Playlist already exists or name is invalid.");
+    }
   };
 
   const filters = [
@@ -253,7 +283,7 @@ export function LibrarySidebar({
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={onCreate}
+                onClick={handleCreatePlaylist}
                 tabIndex={sidebarOpen ? 0 : -1}
                 className="h-9 gap-2 whitespace-nowrap rounded-full bg-black/15 px-3 text-white hover:bg-white/10 hover:text-white"
               >
@@ -472,20 +502,23 @@ export function LibrarySidebar({
                       )}
                     >
                       {/* Cover */}
-                      {item.type === "playlist" && item.id === "liked-songs" ? (
-                        <LikedSongsCover className="rounded-sm h-12" />
+                      {item.type === "playlist" ? (
+                        item.id === "liked-songs" ? (
+                          <LikedSongsCover className="size-12 rounded-sm" />
+                        ) : (
+                          <PlaylistCover
+                            className="rounded-sm"
+                            size={50}
+                            tracks={item.tracks}
+                          />
+                        )
                       ) : (
                         <img
                           src={item.icon}
                           alt={item.name}
                           loading="eager"
                           referrerPolicy="no-referrer"
-                          className={cn(
-                            "size-12 shrink-0 object-cover",
-                            item.type === "artist"
-                              ? "rounded-full"
-                              : "rounded-sm",
-                          )}
+                          className="size-12 shrink-0 rounded-full object-cover"
                         />
                       )}
 

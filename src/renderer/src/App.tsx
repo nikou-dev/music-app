@@ -189,7 +189,7 @@ function AppContent(): JSX.Element {
                   }}
                 />
               ) : currentPage === "playlist" ? (
-                <PlaylistPage />
+                <PlaylistPage setCurrentPage={setCurrentPage} />
               ) : null}
             </div>
             <PlaybackSidebar />

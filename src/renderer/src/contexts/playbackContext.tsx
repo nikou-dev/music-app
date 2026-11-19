@@ -17,16 +17,15 @@ export interface Track {
   album: string;
   spotifyUri?: string;
   albumId?: string;
+  dateAdded?: string;
 }
 
-export interface LikedTrack extends Track {
-  dateAdded: string;
-}
+export interface LikedTrack extends Track {}
 
 interface PlaybackContextType {
   track: Track | null;
 
-  likedTracks: LikedTrack[];
+  likedTracks: Track[];
   isLiked: (trackId: string) => boolean;
   toggleLike: (track: Track) => void;
 

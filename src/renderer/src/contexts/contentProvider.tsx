@@ -1,5 +1,17 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 
+import type { Track } from "@/contexts/playbackContext";
+
+import {
+  getPlaylists,
+  createPlaylist as storageCreatePlaylist,
+  deletePlaylist as storageDeletePlaylist,
+  renamePlaylist as storageRenamePlaylist,
+  addTrackToPlaylist as storageAddTrackToPlaylist,
+  removeTrackFromPlaylist as storageRemoveTrackFromPlaylist,
+  type StoredPlaylist,
+} from "@/utils/playlistHandler";
+
 interface ContentContextType {
   openPlaylistId: string | null;
   setOpenPlaylistId: (id: string | null) => void;
@@ -9,6 +21,14 @@ interface ContentContextType {
 
   openArtistId: string | null;
   setOpenArtistId: (id: string | null) => void;
+
+  playlists: StoredPlaylist[];
+
+  createPlaylist: (name: string) => boolean;
+  deletePlaylist: (id: string) => boolean;
+  renamePlaylist: (id: string, newName: string) => boolean;
+  addTrackToPlaylist: (id: string, track: Track) => boolean;
+  removeTrackFromPlaylist: (id: string, trackId: string) => boolean;
 }
 
 const ContentContext = createContext<ContentContextType | null>(null);
@@ -22,6 +42,66 @@ export function ContentProvider({ children }: ContentProviderProps) {
   const [openAlbumId, setOpenAlbumId] = useState<string | null>(null);
   const [openArtistId, setOpenArtistId] = useState<string | null>(null);
 
+  // Load playlists from localStorage on initialization.
+  const [playlists, setPlaylists] = useState<StoredPlaylist[]>(() =>
+    getPlaylists(),
+  );
+
+  // Playlist handlers: update localStorage and context together.
+  const createPlaylist = (name: string): boolean => {
+    const updatedPlaylists = storageCreatePlaylist(name);
+
+    if (!updatedPlaylists) return false;
+
+    setPlaylists(updatedPlaylists);
+    return true;
+  };
+
+  const deletePlaylist = (id?: string | null): boolean => {
+    if (!id) {
+      return false;
+    }
+
+    const updatedPlaylists = storageDeletePlaylist(id);
+
+    if (!updatedPlaylists) return false;
+
+    setPlaylists(updatedPlaylists);
+
+    if (openPlaylistId === id) {
+      setOpenPlaylistId(null);
+    }
+
+    return true;
+  };
+
+  const renamePlaylist = (id: string, newName: string): boolean => {
+    const updatedPlaylists = storageRenamePlaylist(id, newName);
+
+    if (!updatedPlaylists) return false;
+
+    setPlaylists(updatedPlaylists);
+    return true;
+  };
+
+  const addTrackToPlaylist = (id: string, track: Track): boolean => {
+    const updatedPlaylists = storageAddTrackToPlaylist(id, track);
+
+    if (!updatedPlaylists) return false;
+
+    setPlaylists(updatedPlaylists);
+    return true;
+  };
+
+  const removeTrackFromPlaylist = (id: string, trackId: string): boolean => {
+    const updatedPlaylists = storageRemoveTrackFromPlaylist(id, trackId);
+
+    if (!updatedPlaylists) return false;
+
+    setPlaylists(updatedPlaylists);
+    return true;
+  };
+
   return (
     <ContentContext.Provider
       value={{
@@ -33,6 +113,14 @@ export function ContentProvider({ children }: ContentProviderProps) {
 
         openArtistId,
         setOpenArtistId,
+
+        playlists,
+
+        createPlaylist,
+        deletePlaylist,
+        renamePlaylist,
+        addTrackToPlaylist,
+        removeTrackFromPlaylist,
       }}
     >
       {children}

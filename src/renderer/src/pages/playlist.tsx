@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,14 +30,20 @@ import {
   ArrowDownWideNarrow,
   ArrowUpWideNarrow,
   HeartOff,
+  Trash,
 } from "lucide-react";
 
 import { useContent } from "@/contexts/contentProvider";
 import { usePlayback, type LikedTrack } from "@/contexts/playbackContext";
 
 import "@/assets/css/playlist.css";
+
 import { PlaylistCover } from "@/components/main/playlistCover";
 import LikedSongsCover from "@/components/main/likedSongsCover";
+
+import type { StoredPlaylist } from "@/utils/playlistHandler";
+
+import type { PageType } from "@/App";
 
 type SortOption =
   | "custom"
@@ -80,7 +86,14 @@ function formatDate(date: string) {
   });
 }
 
-export default function PlaylistPage() {
+interface PlaylistPageType {
+  setCurrentPage: (x: PageType) => void;
+}
+
+export default function PlaylistPage({ setCurrentPage }: PlaylistPageType) {
+  const playbackLock = useRef(false);
+  const requestedTrackId = useRef<string | null>(null);
+
   const {
     track,
     spotify,
@@ -89,7 +102,9 @@ export default function PlaylistPage() {
     setPlayingPlaylistId,
     playingPlaylistId,
   } = usePlayback();
-  const { openPlaylistId } = useContent();
+  const { openPlaylistId, playlists, deletePlaylist } = useContent();
+
+  const [playlist, setPlaylist] = useState<StoredPlaylist>();
 
   const [tracks, setTracks] = useState<Track[]>([]);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -99,11 +114,12 @@ export default function PlaylistPage() {
 
   // Fetch tracks for a Spotify playlist.
   const fetchTracks = async (playlistId: string): Promise<Track[]> => {
-    // TODO: Fetch playlist tracks using playlistId.
+    // TODO: Fetch tracks from Spotify using playlistId.
     return [];
   };
 
   // Load playlist tracks whenever the selected playlist changes.
+  // Load tracks whenever the selected playlist or its data changes.
   useEffect(() => {
     let cancelled = false;
 
@@ -112,18 +128,36 @@ export default function PlaylistPage() {
 
       if (!openPlaylistId) return;
 
+      // 1. Liked Songs
       if (openPlaylistId === "liked-songs") {
-        if (!cancelled) {
-          setTracks(likedTracks);
-        }
-
+        setTracks(likedTracks);
         return;
       }
 
-      const fetchedTracks = await fetchTracks(openPlaylistId);
+      // 2. Locally saved playlist
+      const savedPlaylist = playlists.find(
+        (playlist) => playlist.id === openPlaylistId,
+      );
 
-      if (!cancelled) {
-        setTracks(fetchedTracks);
+      if (savedPlaylist) {
+        setPlaylist(savedPlaylist);
+        setTracks(savedPlaylist.tracks);
+        return;
+      }
+
+      // 3. Spotify playlist (not implemented yet)
+      try {
+        const fetchedTracks = await fetchTracks(openPlaylistId);
+
+        if (!cancelled) {
+          setTracks(fetchedTracks);
+        }
+      } catch (error) {
+        console.error("Failed to load playlist tracks:", error);
+
+        if (!cancelled) {
+          setTracks([]);
+        }
       }
     };
 
@@ -132,7 +166,7 @@ export default function PlaylistPage() {
     return () => {
       cancelled = true;
     };
-  }, [openPlaylistId, likedTracks]);
+  }, [openPlaylistId, likedTracks, playlists]);
 
   const filteredTracks = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -160,7 +194,7 @@ export default function PlaylistPage() {
           comparison = a.album.localeCompare(b.album);
           break;
         case "dateAdded":
-          comparison = a.dateAdded.localeCompare(b.dateAdded);
+          comparison = (a.dateAdded ?? "").localeCompare(b.dateAdded ?? "");
           break;
         case "length":
           comparison = a.duration - b.duration;
@@ -184,6 +218,10 @@ export default function PlaylistPage() {
     hours > 0 ? `${hours} hr ${minutes} min` : `${minutes} min`;
 
   const togglePlay = async (trackId?: string) => {
+    if (playbackLock.current) return;
+
+    playbackLock.current = true;
+
     try {
       if (!trackId) {
         if (playingPlaylistId === openPlaylistId && track?.id) {
@@ -200,16 +238,21 @@ export default function PlaylistPage() {
 
         if (!firstTrack || !openPlaylistId) return;
 
+        requestedTrackId.current = firstTrack.id;
         setPlayingPlaylistId(openPlaylistId);
+
         await spotify.playTrack(firstTrack.id);
 
         return;
       }
 
       const isSamePlaylist = playingPlaylistId === openPlaylistId;
-      const isSameTrack = track?.id === trackId;
 
-      // Same track from the same playlist: toggle playback.
+      const currentTrackId = spotify.state?.track_window.current_track.id;
+
+      const isSameTrack =
+        currentTrackId === trackId || requestedTrackId.current === trackId;
+
       if (isSamePlaylist && isSameTrack) {
         if (spotify.state?.paused) {
           await spotify.resume();
@@ -220,11 +263,14 @@ export default function PlaylistPage() {
         return;
       }
 
-      // Different playlist or track: start it from the beginning.
+      requestedTrackId.current = trackId;
       setPlayingPlaylistId(openPlaylistId);
+
       await spotify.playTrack(trackId);
     } catch (error) {
       console.error("Playlist playback error:", error);
+    } finally {
+      playbackLock.current = false;
     }
   };
 
@@ -276,16 +322,20 @@ export default function PlaylistPage() {
             </span>
 
             <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-              {openPlaylistId === "liked-songs" ? "Liked Songs" : "My Playlist"}
+              {openPlaylistId === "liked-songs"
+                ? "Liked Songs"
+                : (playlist?.name ?? "My Playlist")}
             </h1>
 
             <div className="flex items-center gap-2 text-xs text-white/70">
               <span className="font-semibold text-white hover:underline cursor-pointer">
-                {openPlaylistId === "liked-songs" ? "You" : "account_name"}
+                {!playlist?.creatorId || openPlaylistId === "liked-songs"
+                  ? "You"
+                  : "account_name"}
               </span>
               <span>•</span>
               <span>
-                {tracks.length} song{tracks.length > 1 ? "s" : ""}
+                {tracks.length} song{tracks.length !== 1 ? "s" : ""}
               </span>
               <span>•</span>
               <span>{totalDurationText}</span>
@@ -338,6 +388,16 @@ export default function PlaylistPage() {
               >
                 <ListMusic className="mr-2 size-4" />
                 Reset playlist view
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="cursor-pointer rounded-xl text-white/75 focus:bg-white/10 focus:text-white data-[highlighted]:bg-white/10 data-[highlighted]:text-white"
+                onClick={() => {
+                  deletePlaylist(openPlaylistId);
+                  setCurrentPage("home");
+                }}
+              >
+                <Trash className="mr-2 size-4" />
+                Delete Playlist
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -529,7 +589,7 @@ export default function PlaylistPage() {
                     id="trackListDateAdded"
                     className="min-w-0 truncate text-xs text-white/50"
                   >
-                    {formatDate(track.dateAdded)}
+                    {formatDate(track?.dateAdded ?? "")}
                   </span>
 
                   <div className="flex items-center justify-end gap-2">

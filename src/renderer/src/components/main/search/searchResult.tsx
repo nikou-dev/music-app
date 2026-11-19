@@ -1,11 +1,35 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { motion } from "motion/react";
 
 import { Button } from "@/components/ui/button";
-import { Heart, Pause, Play } from "lucide-react";
+import { Input } from "@/components/ui/input";
+
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+import {
+  PlusCircle,
+  Pause,
+  Play,
+  Search,
+  ListMusic,
+  Heart,
+} from "lucide-react";
 
 import { usePlayback } from "@/contexts/playbackContext";
+import { useContent } from "@/contexts/contentProvider";
+
+import { getPlaylists } from "@/utils/playlistHandler";
 
 interface SearchResultType {
   added: boolean;
@@ -14,9 +38,17 @@ interface SearchResultType {
 }
 
 export function SearchResult({ added, track, onAdd }: SearchResultType) {
+  const { addTrackToPlaylist } = useContent();
   const { spotify, track: playingTrack, setPlayingPlaylistId } = usePlayback();
 
   const [playCooldown, setPlayCooldown] = useState(false);
+  const [playlistSearch, setPlaylistSearch] = useState("");
+
+  const playlists = useMemo(() => getPlaylists(), []);
+
+  const filteredPlaylists = playlists.filter((playlist) =>
+    playlist.name.toLowerCase().includes(playlistSearch.toLowerCase()),
+  );
 
   const paused = spotify.state?.paused ?? true;
   const isCurrentTrack = playingTrack?.id === track.id;
@@ -49,6 +81,14 @@ export function SearchResult({ added, track, onAdd }: SearchResultType) {
       setTimeout(() => {
         setPlayCooldown(false);
       }, 1000);
+    }
+  };
+
+  const handleAddToPlaylist = (playlistId: string) => {
+    const success = addTrackToPlaylist(playlistId, track);
+
+    if (!success) {
+      console.error("Failed to add track to playlist.");
     }
   };
 
@@ -102,24 +142,84 @@ export function SearchResult({ added, track, onAdd }: SearchResultType) {
         </p>
       </div>
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        onClick={() => onAdd?.(track)}
-        title={added ? "Remove from library" : "Add to library"}
-        className={`!size-8 shrink-0 rounded-full p-0 transition-all ${
-          added
-            ? "text-white hover:bg-white/10 hover:text-white"
-            : "text-white/50 hover:scale-110 hover:bg-white/10 hover:text-white"
-        }`}
+      <DropdownMenu
+        onOpenChange={(open) => {
+          if (!open) {
+            setPlaylistSearch("");
+          }
+        }}
       >
-        <Heart
-          className="size-[18px] transition-all"
-          strokeWidth={1.8}
-          fill={added ? "currentColor" : "none"}
-        />
-      </Button>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            title="More options"
+            className="!size-8 shrink-0 rounded-full p-0 text-white/50 transition-all hover:scale-110 hover:bg-white/10 hover:text-white"
+          >
+            <PlusCircle className="size-[19px]" strokeWidth={1.8} />
+          </Button>
+        </DropdownMenuTrigger>
+
+        <DropdownMenuContent
+          align="end"
+          className="w-56 rounded-xl border-white/10 bg-[#251c1c] text-white"
+        >
+          <DropdownMenuLabel className="max-w-full truncate text-xs font-normal text-white/50">
+            {track.title}
+          </DropdownMenuLabel>
+
+          <DropdownMenuSeparator className="bg-white/10" />
+
+          <DropdownMenuItem
+            onSelect={() => onAdd?.(track)}
+            className="cursor-pointer gap-2 rounded-lg focus:bg-white/10 focus:text-white"
+          >
+            <Heart className="size-4" fill={added ? "currentColor" : "none"} />
+            {added ? "Remove from Liked Songs" : "Add to Liked Songs"}
+          </DropdownMenuItem>
+
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger className="cursor-pointer gap-2 rounded-lg focus:bg-white/10 focus:text-white">
+              <ListMusic className="size-4" />
+              Add to playlist
+            </DropdownMenuSubTrigger>
+
+            <DropdownMenuSubContent className="w-60 rounded-xl border-white/10 bg-[#251c1c] p-2 text-white">
+              <div className="relative mb-2">
+                <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-white/40" />
+
+                <Input
+                  value={playlistSearch}
+                  onChange={(event) => setPlaylistSearch(event.target.value)}
+                  onKeyDown={(event) => event.stopPropagation()}
+                  placeholder="Search playlists"
+                  className="h-9 border-white/10 bg-white/5 pl-8 text-sm text-white placeholder:text-white/40 focus-visible:ring-0"
+                />
+              </div>
+
+              <div className="max-h-52 overflow-y-auto">
+                {filteredPlaylists.length > 0 ? (
+                  filteredPlaylists.map((playlist) => (
+                    <DropdownMenuItem
+                      key={playlist.id}
+                      onSelect={() => handleAddToPlaylist(playlist.id)}
+                      className="cursor-pointer gap-2 rounded-lg focus:bg-white/10 focus:text-white"
+                    >
+                      <ListMusic className="size-4 shrink-0 text-white/60" />
+                      <span className="truncate">{playlist.name}</span>
+                    </DropdownMenuItem>
+                  ))
+                ) : (
+                  <p className="px-2 py-4 text-center text-xs text-white/40">
+                    No playlists found
+                  </p>
+                )}
+              </div>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </motion.div>
   );
 }

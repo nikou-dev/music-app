@@ -1,16 +1,26 @@
+import { cn } from "@/lib/utils";
+
 import type { Track } from "@/contexts/playbackContext";
 
 interface PlaylistCoverProps {
   tracks: Pick<Track, "id" | "cover">[];
+  className?: string;
   size?: number;
 }
 
-export function PlaylistCover({ tracks, size = 150 }: PlaylistCoverProps) {
+export function PlaylistCover({
+  tracks,
+  className,
+  size = 150,
+}: PlaylistCoverProps) {
   const coverTracks = tracks.slice(0, 4);
 
   return (
     <div
-      className="grid shrink-0 grid-cols-2 grid-rows-2 overflow-hidden rounded-xl shadow-2xl"
+      className={cn(
+        "grid shrink-0 grid-cols-2 grid-rows-2 overflow-hidden rounded-xl shadow-2xl",
+        className,
+      )}
       style={{ width: size, height: size }}
     >
       {coverTracks.map((track, index) => (

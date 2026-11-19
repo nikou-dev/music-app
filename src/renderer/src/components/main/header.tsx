@@ -107,10 +107,15 @@ export function Header({
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (
-        searchContainerRef.current &&
-        !searchContainerRef.current.contains(event.target as Node)
-      ) {
+      const target = event.target as Node;
+
+      const clickedInsideSearch = searchContainerRef.current?.contains(target);
+
+      const clickedInsideDropdown =
+        target instanceof Element &&
+        target.closest("[data-radix-popper-content-wrapper]");
+
+      if (!clickedInsideSearch && !clickedInsideDropdown) {
         setSearchFocused(false);
       }
     };
