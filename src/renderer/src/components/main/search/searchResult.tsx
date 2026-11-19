@@ -1,7 +1,9 @@
+import { useEffect, useState } from "react";
+
 import { motion } from "motion/react";
 
 import { Button } from "@/components/ui/button";
-import { Heart, Play } from "lucide-react";
+import { Heart, Pause, Play } from "lucide-react";
 
 import { usePlayback } from "@/contexts/playback-context";
 
@@ -12,15 +14,40 @@ interface SearchResultType {
 }
 
 export function SearchResult({ added, track, onAdd }: SearchResultType) {
-  const { spotify } = usePlayback();
+  const { spotify, track: playingTrack } = usePlayback();
+
+  const [playCooldown, setPlayCooldown] = useState(false);
+  const [paused, setPaused] = useState(true);
 
   const handlePlay = async () => {
+    if (playCooldown) return;
+
+    if (playingTrack && playingTrack.id === track.id) {
+      if (paused) {
+        spotify.resume();
+      } else {
+        spotify.pause();
+      }
+
+      return;
+    }
+
+    setPlayCooldown(true);
+
     try {
       await spotify.playTrack(track.id);
     } catch (error) {
       console.error("Failed to play track:", error);
+    } finally {
+      setTimeout(() => {
+        setPlayCooldown(false);
+      }, 1000);
     }
   };
+
+  useEffect(() => {
+    setPaused(spotify.state?.paused ?? true);
+  }, [spotify.state]);
 
   return (
     <motion.div
@@ -43,7 +70,11 @@ export function SearchResult({ added, track, onAdd }: SearchResultType) {
             await handlePlay();
           }}
         >
-          <Play fill="#fff" stroke="#fff" />
+          {playingTrack?.id === track.id && !paused ? (
+            <Pause fill="#fff" stroke="#fff" />
+          ) : (
+            <Play fill="#fff" stroke="#fff" />
+          )}
         </Button>
       </div>
 

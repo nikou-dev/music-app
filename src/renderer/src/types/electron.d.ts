@@ -7,6 +7,11 @@ declare global {
       minimize: () => Promise<void>;
       maximize: () => Promise<boolean>;
 
+      isMaximized: () => Promise<boolean>;
+      onMaximize: (callback: () => void) => void;
+      onUnmaximize: (callback: () => void) => void;
+      removeMaximizeListeners: () => void;
+
       spotify: {
         login: () => Promise<{ token: string; expiry: number }>;
         logout: () => Promise<void>;

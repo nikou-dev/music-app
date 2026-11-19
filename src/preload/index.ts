@@ -7,6 +7,16 @@ const customElectronAPI = {
   minimize: () => ipcRenderer.invoke("app:minimize"),
   maximize: () => ipcRenderer.invoke("app:maximize"),
 
+  isMaximized: () => ipcRenderer.invoke("app:is-maximized"),
+  onMaximize: (callback: () => void) =>
+    ipcRenderer.on("window:maximize", callback),
+  onUnmaximize: (callback: () => void) =>
+    ipcRenderer.on("window:unmaximize", callback),
+  removeMaximizeListeners: () => {
+    ipcRenderer.removeAllListeners("window:maximize");
+    ipcRenderer.removeAllListeners("window:unmaximize");
+  },
+
   spotify: {
     login: () => ipcRenderer.invoke("spotify:login"),
     logout: () => ipcRenderer.invoke("spotify:logout"),

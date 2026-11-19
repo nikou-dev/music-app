@@ -170,8 +170,8 @@ export function LibrarySidebar({ onCreate, onSelect }: LibrarySidebarProps) {
     <aside
       className={cn(
         "flex h-full shrink-0 flex-col overflow-hidden",
-        "border border-white/[0.06]",
-        "bg-black/30 backdrop-blur-xl",
+        "border-r border-white/[0.2]",
+        "bg-black/15",
         "text-[#e8dfe0]",
         "transition-[width,min-width,max-width,padding]",
         animation,
@@ -379,7 +379,7 @@ export function LibrarySidebar({ onCreate, onSelect }: LibrarySidebarProps) {
       </div>
 
       {/* Library items */}
-      <ScrollArea className="min-h-0 flex-1">
+      <ScrollArea className="w-full min-w-0 shrink-0">
         <motion.div
           className={cn(
             "flex flex-col",
@@ -400,7 +400,7 @@ export function LibrarySidebar({ onCreate, onSelect }: LibrarySidebarProps) {
             {filteredItems.map((item) => (
               <motion.div
                 key={item.id}
-                layout
+                layout="position"
                 variants={{
                   hidden: {
                     opacity: 0,
@@ -422,10 +422,11 @@ export function LibrarySidebar({ onCreate, onSelect }: LibrarySidebarProps) {
                   filter: "blur(4px)",
                 }}
                 transition={{
-                  duration: 0.65,
+                  duration: 0.5,
                   ease: [0.22, 1, 0.36, 1],
                   layout: {
-                    duration: 0.45,
+                    duration: 0.5,
+                    ease: [0.22, 1, 0.36, 1],
                   },
                 }}
               >
@@ -437,7 +438,7 @@ export function LibrarySidebar({ onCreate, onSelect }: LibrarySidebarProps) {
                       title={!sidebarOpen ? item.name : undefined}
                       className={cn(
                         "relative h-auto shrink-0 rounded-xl bg-transparent",
-                        "transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                        "transition-[background-color] duration-200",
                         !sidebarOpen && item.type === "artist"
                           ? "hover:bg-transparent"
                           : "hover:bg-white/[0.06]",

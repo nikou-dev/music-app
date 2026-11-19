@@ -30,6 +30,7 @@ import { toast } from "sonner";
 import { SearchResults } from "./search/searchResults";
 
 import { usePlayback } from "@/contexts/playback-context";
+import type { PageType } from "@/App";
 
 import appIcon from "@/assets/icon.png";
 
@@ -38,9 +39,7 @@ interface AppHeaderProps {
   setLoggedIn: (x: boolean) => void;
   profile: SpotifyUser | null;
   setProfile: (x: SpotifyUser | null) => void;
-  onHome?: () => void;
-  onDiscover?: () => void;
-  onSettings?: () => void;
+  setCurrentPage: (x: PageType) => void;
 }
 
 export function Header({
@@ -48,9 +47,7 @@ export function Header({
   setLoggedIn,
   profile,
   setProfile,
-  onHome,
-  onDiscover,
-  onSettings,
+  setCurrentPage,
 }: AppHeaderProps) {
   const { likedTracks, toggleLike } = usePlayback();
 
@@ -91,12 +88,27 @@ export function Header({
     };
   }, [search, loggedIn]);
 
+  useEffect(() => {
+    const updateMaximized = async () => {
+      setMaximized(await window.electronAPI.isMaximized());
+    };
+
+    updateMaximized();
+
+    window.electronAPI.onMaximize(updateMaximized);
+    window.electronAPI.onUnmaximize(updateMaximized);
+
+    return () => {
+      window.electronAPI.removeMaximizeListeners();
+    };
+  }, []);
+
   const handleAddTrack = (track: SpotifyTrack) => {
     toggleLike(track);
   };
 
   return (
-    <header className="relative flex h-[62px] w-full shrink-0 items-center justify-between border-b border-white/5 bg-black/50 backdrop-blur-xl px-4 text-white [-webkit-app-region:drag]">
+    <header className="relative flex h-[62px] w-full shrink-0 items-center justify-between border-b border-white/[0.1] bg-black/50 backdrop-blur-xl px-4 text-white [-webkit-app-region:drag] z-50">
       {/* Left: Branding */}
       <div className="flex w-[25%] items-center gap-2 [-webkit-app-region:drag]">
         <img src={appIcon} width={25} height={25} />
@@ -111,7 +123,7 @@ export function Header({
           variant="ghost"
           size="icon"
           className="size-10 shrink-0 rounded-xl border border-white/10 bg-white/5 text-white transition-colors hover:bg-white/10 hover:text-white [app-region:no-drag]"
-          onClick={onHome}
+          onClick={() => setCurrentPage("home")}
         >
           <Home className="size-5" />
         </Button>
@@ -151,7 +163,7 @@ export function Header({
             variant="ghost"
             size="icon"
             className="size-8 shrink-0 rounded-xl text-white/70 hover:bg-white/10 hover:text-white [app-region:no-drag]"
-            onClick={onDiscover}
+            onClick={() => setCurrentPage("discover")}
             title="Discover"
           >
             <Compass className="size-[21px]" />
@@ -215,7 +227,7 @@ export function Header({
 
             <DropdownMenuItem
               className="cursor-pointer rounded-xl focus:bg-white/10 focus:text-white"
-              onClick={() => onSettings?.()}
+              onClick={() => setCurrentPage("settings")}
             >
               <Settings className="mr-2 size-4" />
               Settings

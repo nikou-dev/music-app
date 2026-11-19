@@ -57,6 +57,14 @@ function createWindow(): void {
     mainWindow.show();
   });
 
+  mainWindow.on("maximize", () => {
+    mainWindow.webContents.send("window:maximize");
+  });
+
+  mainWindow.on("unmaximize", () => {
+    mainWindow.webContents.send("window:unmaximize");
+  });
+
   mainWindow.webContents.setWindowOpenHandler((details) => {
     shell.openExternal(details.url);
     return { action: "deny" };
@@ -130,6 +138,11 @@ app.whenReady().then(async () => {
       window.maximize();
       return true;
     }
+  });
+
+  ipcMain.handle("app:is-maximized", (event) => {
+    const window = BrowserWindow.fromWebContents(event.sender);
+    return window?.isMaximized() ?? false;
   });
 
   ipcMain.handle("app:close", (event) => {

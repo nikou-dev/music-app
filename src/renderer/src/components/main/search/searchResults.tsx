@@ -1,6 +1,8 @@
 import { AnimatePresence, motion, stagger } from "motion/react";
 import { SearchResult } from "./searchResult";
 
+import backdropBlurUrl from "@/assets/backdrop-blur.svg?url";
+
 interface SearchResultsProps {
   results: SpotifyTrack[];
   onAdd?: (track: SpotifyTrack) => void;
@@ -38,7 +40,7 @@ export function SearchResults({
             duration: 0.1,
             ease: [0.22, 1, 0.36, 1],
           }}
-          className="absolute left-0 top-[calc(100%+8px)] z-[100] w-full overflow-hidden rounded-xl border border-white/[0.08] bg-black/40 shadow-[0_12px_40px_rgba(0,0,0,0.4)] backdrop-blur-2xl [app-region:no-drag]"
+          className="absolute left-0 top-[calc(100%+1rem)] z-50 w-full overflow-hidden rounded-xl border border-white/[0.08] bg-black/80 shadow-[0_12px_40px_rgba(0,0,0,0.4)] [app-region:no-drag]"
         >
           <div className="max-h-[390px] overflow-y-auto p-2 scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent">
             <motion.div

@@ -13,8 +13,108 @@ import { PlaybackProvider, usePlayback } from "@/contexts/playback-context";
 
 import { HomePage } from "./pages/home";
 
+const testRecents = [
+  {
+    id: "recent-1",
+    name: "Post Malone",
+    image: "https://i.scdn.co/image/ab6761610000e5ebe17c0aa1714a03d62b5ce4e0",
+    type: "artist" as const,
+    subtitle: "Artist",
+  },
+  {
+    id: "recent-2",
+    name: "Liked Songs",
+    image: "https://misc.scdn.co/liked-songs/liked-songs-300.png",
+    type: "playlist" as const,
+    subtitle: "5 songs added",
+  },
+  {
+    id: "recent-3",
+    name: "Pirate Token",
+    image: "https://i.scdn.co/image/ab67616d00001e02372ca255a143183cd85aa8a6",
+    type: "song" as const,
+    subtitle: "Album · yoilya",
+  },
+  {
+    id: "recent-4",
+    name: "Juice WRLD",
+    image: "https://i.scdn.co/image/ab6761610000e5eb23a60030944f7853c21565ef",
+    type: "artist" as const,
+    subtitle: "Artist",
+  },
+  {
+    id: "recent-5",
+    name: "My Playlist",
+    image: "https://i.scdn.co/image/ab67616d00001e02372ca255a143183cd85aa8a6",
+    type: "playlist" as const,
+    subtitle: "Playlist · N",
+  },
+  {
+    id: "recent-6",
+    name: "Lucid Dreams",
+    image: "https://i.scdn.co/image/ab67616d0000b273c435ae51e1d314f3ecea02a0",
+    type: "song" as const,
+    subtitle: "Goodbye & Good Riddance · Juice WRLD",
+  },
+  {
+    id: "recent-7",
+    name: "Lil Uzi Vert",
+    image: "https://i.scdn.co/image/ab6761610000e5eb23a60030944f7853c21565ef",
+    type: "artist" as const,
+    subtitle: "Artist",
+  },
+];
+
+const testPlaylists = [
+  {
+    id: "playlist-1",
+    name: "Legit Vibes",
+    image: "https://i.scdn.co/image/ab67616d00001e02372ca255a143183cd85aa8a6",
+    description: "Legit Vibes",
+    creator: "N",
+  },
+  {
+    id: "playlist-2",
+    name: "radiohead",
+    image: "https://i.scdn.co/image/ab67616d00001e02372ca255a143183cd85aa8a6",
+    description: "By N",
+    creator: "N",
+  },
+  {
+    id: "playlist-3",
+    name: "Phonk 24/7",
+    image: "https://i.scdn.co/image/ab67616d00001e02372ca255a143183cd85aa8a6",
+    description: '"The Perfect Place For Phonk"',
+    creator: "N",
+  },
+  {
+    id: "playlist-4",
+    name: "Spotify Vibes",
+    image: "https://i.scdn.co/image/ab67616d00001e02372ca255a143183cd85aa8a6",
+    description: "Perfect music for gaming!",
+    creator: "N",
+  },
+  {
+    id: "playlist-5",
+    name: "Late Night",
+    image: "https://i.scdn.co/image/ab67616d0000b273c435ae51e1d314f3ecea02a0",
+    description: "Music for late nights",
+    creator: "N",
+  },
+];
+
+export type PageType =
+  | "home"
+  | "discover"
+  | "artist"
+  | "playlist"
+  | "album"
+  | "settings";
+
 function AppContent(): JSX.Element {
   const { track } = usePlayback();
+
+  const [currentPage, setCurrentPage] = useState<PageType>("home");
 
   const [loggedIn, setLoggedIn] = useState(false);
   const [profile, setProfile] = useState<SpotifyUser | null>(null);
@@ -62,11 +162,22 @@ function AppContent(): JSX.Element {
             setLoggedIn={setLoggedIn}
             profile={profile}
             setProfile={setProfile}
+            setCurrentPage={setCurrentPage}
           />
 
           <div className="flex min-h-0 w-full flex-1 flex-row">
             <LibrarySidebar />
-            <HomePage />
+            <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-y-auto scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent">
+              {currentPage === "home" ? (
+                <HomePage
+                  recents={testRecents}
+                  playlists={testPlaylists}
+                  onSelect={(item) => {
+                    console.log("Selected home item:", item);
+                  }}
+                />
+              ) : null}
+            </div>
             <PlaybackSidebar />
           </div>
 

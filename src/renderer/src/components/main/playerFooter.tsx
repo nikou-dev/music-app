@@ -10,6 +10,8 @@ import {
   Repeat,
   Mic2,
   Volume2,
+  Volume1,
+  Volume,
   PictureInPicture2,
   Expand,
   VolumeOff,
@@ -87,8 +89,8 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
   const footerGradient = `linear-gradient(
     90deg,
     ${coverColor} 0%,
-    #1a1112 55%,
-    #120b0b 100%
+    #151515 55%,
+    #080808 100%
   )`;
 
   const handlePlayback = async () => {
@@ -153,7 +155,7 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
 
   return (
     <footer
-      className="z-50 flex h-20 w-full items-center justify-between gap-4 overflow-hidden border-t border-t-white/10 px-3 text-white"
+      className="z-50 flex h-20 w-full items-center justify-between gap-4 overflow-hidden border-t border-white/[0.1] px-3 text-white"
       style={{ background: footerGradient }}
     >
       {/* Track information */}
@@ -292,8 +294,12 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
             className="size-8 rounded-sm text-white/70 hover:bg-white/10 hover:text-white"
             onClick={handleMute}
           >
-            {muted ? (
+            {muted || volume === 0 ? (
               <VolumeOff className="size-[18px] shrink-0 text-white/80" />
+            ) : volume <= 0.33 ? (
+              <Volume className="size-[18px] shrink-0 text-white/80" />
+            ) : volume <= 0.66 ? (
+              <Volume1 className="size-[18px] shrink-0 text-white/80" />
             ) : (
               <Volume2 className="size-[18px] shrink-0 text-white/80" />
             )}

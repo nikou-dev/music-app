@@ -1,16 +1,7 @@
 Music app fixes needed:
-- When exiting fullscreen via dragging or something else update icon (it still thinks its fullscreen)
-
-- Make playerfooter gradient not go to red instead just the default transparent black color (ex. black/30)
-
-- Leveled volume icons based on volume percentage (vol1, vol2, vol3 icons)
 - Check volume logic, slider seems weird and doesn't feel like there is any difference between 50%-100%
 
-- cooldown on search play
-- show pause/play on search result if that track is playing/paused (get from the provider)
-
 Pages:
-- Home
 - Playlist
 - Artist
 
