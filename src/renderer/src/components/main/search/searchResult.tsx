@@ -14,7 +14,7 @@ interface SearchResultType {
 }
 
 export function SearchResult({ added, track, onAdd }: SearchResultType) {
-  const { spotify, track: playingTrack } = usePlayback();
+  const { spotify, track: playingTrack, setPlayingPlaylistId } = usePlayback();
 
   const [playCooldown, setPlayCooldown] = useState(false);
 
@@ -41,6 +41,7 @@ export function SearchResult({ added, track, onAdd }: SearchResultType) {
     setPlayCooldown(true);
 
     try {
+      setPlayingPlaylistId(null);
       await spotify.playTrack(track.id);
     } catch (error) {
       console.error("Failed to play track:", error);

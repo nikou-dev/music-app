@@ -81,7 +81,14 @@ function formatDate(date: string) {
 }
 
 export default function PlaylistPage() {
-  const { track, spotify, likedTracks, toggleLike } = usePlayback();
+  const {
+    track,
+    spotify,
+    likedTracks,
+    toggleLike,
+    setPlayingPlaylistId,
+    playingPlaylistId,
+  } = usePlayback();
   const { openPlaylistId } = useContent();
 
   const [tracks, setTracks] = useState<Track[]>([]);
@@ -89,7 +96,6 @@ export default function PlaylistPage() {
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<SortOption>("custom");
   const [ascending, setAscending] = useState(true);
-  const [playingTrack, setPlayingTrack] = useState<string | null>(null);
 
   // Fetch tracks for a Spotify playlist.
   const fetchTracks = async (playlistId: string): Promise<Track[]> => {
@@ -103,7 +109,6 @@ export default function PlaylistPage() {
 
     const loadTracks = async () => {
       setTracks([]);
-      setPlayingTrack(null);
 
       if (!openPlaylistId) return;
 
@@ -178,27 +183,49 @@ export default function PlaylistPage() {
   const totalDurationText =
     hours > 0 ? `${hours} hr ${minutes} min` : `${minutes} min`;
 
-  const togglePlay = (trackId?: string) => {
-    if (!trackId) {
-      setPlayingTrack(playingTrack ? null : (tracks[0]?.id ?? null));
-      return;
-    }
-
+  const togglePlay = async (trackId?: string) => {
     try {
-      if (playingTrack === trackId) {
-        spotify.pause();
-      } else {
-        if (track?.id === trackId) {
-          spotify.resume();
-        } else {
-          spotify.playTrack(trackId);
+      if (!trackId) {
+        if (playingPlaylistId === openPlaylistId && track?.id) {
+          if (spotify.state?.paused) {
+            await spotify.resume();
+          } else {
+            await spotify.pause();
+          }
+
+          return;
         }
+
+        const firstTrack = tracks[0];
+
+        if (!firstTrack || !openPlaylistId) return;
+
+        setPlayingPlaylistId(openPlaylistId);
+        await spotify.playTrack(firstTrack.id);
+
+        return;
       }
+
+      const isSamePlaylist = playingPlaylistId === openPlaylistId;
+      const isSameTrack = track?.id === trackId;
+
+      // Same track from the same playlist: toggle playback.
+      if (isSamePlaylist && isSameTrack) {
+        if (spotify.state?.paused) {
+          await spotify.resume();
+        } else {
+          await spotify.pause();
+        }
+
+        return;
+      }
+
+      // Different playlist or track: start it from the beginning.
+      setPlayingPlaylistId(openPlaylistId);
+      await spotify.playTrack(trackId);
     } catch (error) {
       console.error("Playlist playback error:", error);
     }
-
-    setPlayingTrack((current) => (current === trackId ? null : trackId));
   };
 
   const removeFromLikedSongs = (trackId: string) => {
@@ -210,6 +237,14 @@ export default function PlaylistPage() {
   };
 
   const coverImages = tracks.slice(0, 4);
+
+  const currentTrackId = spotify.state?.track_window.current_track.id ?? null;
+
+  const hasCurrentPlaylistPlayback =
+    playingPlaylistId === openPlaylistId && currentTrackId !== null;
+
+  const isCurrentPlaylistPlaying =
+    hasCurrentPlaylistPlayback && !spotify.state?.paused;
 
   return (
     <div className="relative flex min-h-full flex-col overflow-visible text-white">
@@ -265,10 +300,12 @@ export default function PlaylistPage() {
           <Button
             size="icon"
             className="size-10 rounded-xl bg-[#fa9fa2] text-black hover:bg-[#ffb1b3]"
-            onClick={() => togglePlay()}
-            aria-label={playingTrack ? "Pause playlist" : "Play playlist"}
+            onClick={() => void togglePlay()}
+            aria-label={
+              isCurrentPlaylistPlaying ? "Pause playlist" : "Play playlist"
+            }
           >
-            {playingTrack ? (
+            {isCurrentPlaylistPlaying ? (
               <Pause className="size-5 fill-current" />
             ) : (
               <Play className="size-5 fill-current" />
@@ -424,7 +461,10 @@ export default function PlaylistPage() {
         </div>
 
         {filteredTracks.map((track, index) => {
-          const isPlaying = playingTrack === track.id;
+          const isPlaying =
+            playingPlaylistId === openPlaylistId &&
+            spotify.state?.track_window.current_track.id === track.id &&
+            !spotify.state.paused;
 
           return (
             <ContextMenu key={track.id}>

@@ -30,6 +30,9 @@ interface PlaybackContextType {
   isLiked: (trackId: string) => boolean;
   toggleLike: (track: Track) => void;
 
+  playingPlaylistId: string | null;
+  setPlayingPlaylistId: (id: string | null) => void;
+
   spotify: ReturnType<typeof useSpotifyPlayer>;
 }
 
@@ -43,6 +46,10 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
   const spotify = useSpotifyPlayer();
 
   const [track, setTrack] = useState<Track | null>(null);
+
+  const [playingPlaylistId, setPlayingPlaylistId] = useState<string | null>(
+    () => localStorage.getItem("playing_playlist_id"),
+  );
 
   const [likedTracks, setLikedTracks] = useState<LikedTrack[]>(() => {
     try {
@@ -66,6 +73,14 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
       return [];
     }
   });
+
+  useEffect(() => {
+    if (playingPlaylistId) {
+      localStorage.setItem("playing_playlist_id", playingPlaylistId);
+    } else {
+      localStorage.removeItem("playing_playlist_id");
+    }
+  }, [playingPlaylistId]);
 
   // Persist liked tracks.
   useEffect(() => {
@@ -122,6 +137,8 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
         likedTracks,
         isLiked,
         toggleLike,
+        playingPlaylistId,
+        setPlayingPlaylistId,
         spotify,
       }}
     >

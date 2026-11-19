@@ -1,9 +1,6 @@
-store last track in localstorage and load it up when app reopened
-
 if playing song from current open playlist show the track as playing, otherwise no.
 
 Pages:
-- Playlist
 - Artist
 - Album
 
@@ -12,4 +9,3 @@ Pages:
 Later:
 - Discover
 - Settings
-
