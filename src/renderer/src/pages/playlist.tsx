@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,9 +21,16 @@ import {
   ChevronDown,
   Clock3,
   ListMusic,
+  ArrowDownWideNarrow,
+  ArrowUpWideNarrow,
 } from "lucide-react";
 
+import { useContent } from "@/contexts/contentProvider";
+import { usePlayback, type LikedTrack } from "@/contexts/playbackContext";
+
 import "@/assets/css/playlist.css";
+import { PlaylistCover } from "@/components/main/playlistCover";
+import LikedSongsCover from "@/components/main/likedSongsCover";
 
 type SortOption =
   | "custom"
@@ -34,149 +41,17 @@ type SortOption =
   | "releaseDate"
   | "length";
 
-type Track = {
-  id: string;
-  title: string;
-  artist: string;
-  album: string;
-  cover: string;
-  dateAdded: string;
-  releaseDate: string;
-  duration: number;
-};
-
-const initialTracks: Track[] = [
-  {
-    id: "1",
-    title: "20 Min",
-    artist: "Lil Uzi Vert",
-    album: "Luv Is Rage 2 (Deluxe)",
-    cover: "https://picsum.photos/seed/luv-is-rage/300",
-    dateAdded: "2026-05-09",
-    releaseDate: "2017-08-25",
-    duration: 221,
-  },
-  {
-    id: "2",
-    title: "Ransom (with Juice WRLD) - Remix",
-    artist: "Lil Tecca, Juice WRLD",
-    album: "We Love You Tecca",
-    cover: "https://picsum.photos/seed/tecca/300",
-    dateAdded: "2026-05-09",
-    releaseDate: "2019-08-30",
-    duration: 171,
-  },
-  {
-    id: "3",
-    title: "Swimming Pools (Drank)",
-    artist: "Kendrick Lamar",
-    album: "good kid, m.A.A.d city",
-    cover: "https://picsum.photos/seed/kendrick/300",
-    dateAdded: "2026-05-08",
-    releaseDate: "2012-07-31",
-    duration: 248,
-  },
-  {
-    id: "4",
-    title: "Money Trees",
-    artist: "Kendrick Lamar, Jay Rock",
-    album: "good kid, m.A.A.d city",
-    cover: "https://picsum.photos/seed/moneytrees/300",
-    dateAdded: "2026-05-07",
-    releaseDate: "2012-10-22",
-    duration: 387,
-  },
-  {
-    id: "5",
-    title: "Like That",
-    artist: "Future, Metro Boomin, Kendrick Lamar",
-    album: "WE DON'T TRUST YOU",
-    cover: "https://picsum.photos/seed/likethat/300",
-    dateAdded: "2026-05-06",
-    releaseDate: "2024-03-22",
-    duration: 268,
-  },
-  {
-    id: "6",
-    title: "Fuck Love",
-    artist: "XXXTENTACION, Trippie Redd",
-    album: "17",
-    cover: "https://picsum.photos/seed/17album/300",
-    dateAdded: "2026-05-05",
-    releaseDate: "2017-08-25",
-    duration: 147,
-  },
-  {
-    id: "7",
-    title: "SAD!",
-    artist: "XXXTENTACION",
-    album: "?",
-    cover: "https://picsum.photos/seed/questionalbum/300",
-    dateAdded: "2026-05-04",
-    releaseDate: "2018-03-02",
-    duration: 167,
-  },
-  {
-    id: "8",
-    title: "God's Plan",
-    artist: "Drake",
-    album: "Scorpion",
-    cover: "https://picsum.photos/seed/scorpion/300",
-    dateAdded: "2026-05-03",
-    releaseDate: "2018-01-19",
-    duration: 198,
-  },
-  {
-    id: "9",
-    title: "Gassed Up",
-    artist: "Nebü Kiniza",
-    album: "Gassed Up",
-    cover: "https://picsum.photos/seed/gassedup/300",
-    dateAdded: "2026-05-02",
-    releaseDate: "2017-06-16",
-    duration: 194,
-  },
-  {
-    id: "10",
-    title: "Look At Me!",
-    artist: "XXXTENTACION",
-    album: "Look At Me!",
-    cover: "https://picsum.photos/seed/lookatme/300",
-    dateAdded: "2026-05-01",
-    releaseDate: "2015-12-30",
-    duration: 126,
-  },
-  {
-    id: "11",
-    title: "Jocelyn Flores",
-    artist: "XXXTENTACION",
-    album: "17",
-    cover: "https://picsum.photos/seed/jocelyn/300",
-    dateAdded: "2026-04-30",
-    releaseDate: "2017-10-31",
-    duration: 119,
-  },
-  {
-    id: "12",
-    title: "Revenge",
-    artist: "XXXTENTACION",
-    album: "17",
-    cover: "https://picsum.photos/seed/revenge/300",
-    dateAdded: "2026-04-29",
-    releaseDate: "2017-05-18",
-    duration: 120,
-  },
-  {
-    id: "13",
-    title: "Hope",
-    artist: "XXXTENTACION",
-    album: "?",
-    cover: "https://picsum.photos/seed/hope/300",
-    dateAdded: "2026-04-28",
-    releaseDate: "2018-03-16",
-    duration: 111,
-  },
-];
+type Track = Pick<
+  LikedTrack,
+  | "id"
+  | "title"
+  | "artist"
+  | "album"
+  | "cover"
+  | "dateAdded"
+  | "releaseDate"
+  | "duration"
+>;
 
 const sortLabels: Record<SortOption, string> = {
   custom: "Custom order",
@@ -188,7 +63,9 @@ const sortLabels: Record<SortOption, string> = {
   length: "Length",
 };
 
-function formatDuration(seconds: number) {
+function formatDuration(ms: number) {
+  const seconds = Math.round(ms / 1000);
+
   const minutes = Math.floor(seconds / 60);
   const remainingSeconds = seconds % 60;
 
@@ -196,20 +73,79 @@ function formatDuration(seconds: number) {
 }
 
 function formatDate(date: string) {
-  return new Date(`${date}T12:00:00`).toLocaleDateString("en-US", {
+  if (!date) return "-";
+
+  return new Date(date).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
   });
 }
 
+function parseReleaseDate(date: string) {
+  if (!date) return 0;
+
+  const timestamp = new Date(
+    /^\d{4}$/.test(date)
+      ? `${date}-01-01`
+      : /^\d{4}-\d{2}$/.test(date)
+        ? `${date}-01`
+        : date,
+  ).getTime();
+
+  return Number.isNaN(timestamp) ? 0 : timestamp;
+}
+
 export default function PlaylistPage() {
-  const [tracks] = useState(initialTracks);
+  const { track, spotify } = usePlayback();
+
+  const { openPlaylistId } = useContent();
+  const { likedTracks } = usePlayback();
+
+  const [tracks, setTracks] = useState<Track[]>([]);
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<SortOption>("custom");
   const [ascending, setAscending] = useState(true);
   const [playingTrack, setPlayingTrack] = useState<string | null>(null);
+
+  // Fetch tracks for a Spotify playlist.
+  const fetchTracks = async (playlistId: string): Promise<Track[]> => {
+    // TODO: Fetch playlist tracks using playlistId.
+    return [];
+  };
+
+  // Load playlist tracks whenever the selected playlist changes.
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadTracks = async () => {
+      setTracks([]);
+      setPlayingTrack(null);
+
+      if (!openPlaylistId) return;
+
+      if (openPlaylistId === "liked-songs") {
+        if (!cancelled) {
+          setTracks(likedTracks);
+        }
+
+        return;
+      }
+
+      const fetchedTracks = await fetchTracks(openPlaylistId);
+
+      if (!cancelled) {
+        setTracks(fetchedTracks);
+      }
+    };
+
+    void loadTracks();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [openPlaylistId, likedTracks]);
 
   const filteredTracks = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -240,7 +176,8 @@ export default function PlaylistPage() {
           comparison = a.dateAdded.localeCompare(b.dateAdded);
           break;
         case "releaseDate":
-          comparison = a.releaseDate.localeCompare(b.releaseDate);
+          comparison =
+            parseReleaseDate(a.releaseDate) - parseReleaseDate(b.releaseDate);
           break;
         case "length":
           comparison = a.duration - b.duration;
@@ -266,6 +203,20 @@ export default function PlaylistPage() {
       return;
     }
 
+    try {
+      if (playingTrack === trackId) {
+        spotify.pause();
+      } else {
+        if (track?.id === trackId) {
+          spotify.resume();
+        } else {
+          spotify.playTrack(trackId);
+        }
+      }
+    } catch (error) {
+      console.error("Playlist playback error:", error);
+    }
+
     setPlayingTrack((current) => (current === trackId ? null : trackId));
   };
 
@@ -275,42 +226,37 @@ export default function PlaylistPage() {
     <div className="relative flex min-h-full flex-col overflow-visible text-white">
       {/* Playlist header */}
       <section className="relative shrink-0 overflow-hidden">
-        {/* Blurred artwork background */}
         <div
           className="absolute inset-0 scale-110 bg-cover bg-center opacity-35 blur-3xl"
           style={{
-            backgroundImage: `url(${coverImages[0]?.cover})`,
+            backgroundImage: coverImages[0]?.cover
+              ? `url(${coverImages[0].cover})`
+              : undefined,
           }}
         />
 
         <div className="absolute inset-0 bg-black/15" />
 
         <div className="relative flex min-h-[220px] items-end gap-4 px-6 pb-5 pt-10">
-          <div className="grid size-[150px] shrink-0 grid-cols-2 grid-rows-2 overflow-hidden rounded-xl shadow-2xl">
-            {coverImages.map((track) => (
-              <img
-                key={track.id}
-                src={track.cover}
-                alt={track.album}
-                className="size-full object-cover"
-              />
-            ))}
-          </div>
+          {openPlaylistId === "liked-songs" ? (
+            <LikedSongsCover className="size-[150px]" />
+          ) : (
+            <PlaylistCover tracks={coverImages} />
+          )}
 
           <div className="flex min-w-0 flex-col justify-end gap-2 pb-1">
             <span className="text-xs font-medium text-white/75">
-              Private Playlist
+              {openPlaylistId === "liked-songs"
+                ? "Playlist"
+                : "Private Playlist"}
             </span>
 
             <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-              My Playlist
+              {openPlaylistId === "liked-songs" ? "Liked Songs" : "My Playlist"}
             </h1>
 
             <div className="flex items-center gap-2 text-xs text-white/70">
-              <span
-                className="font-semibold text-white hover:underline cursor-pointer"
-                onClick={() => console.log("open own profile page")}
-              >
+              <span className="font-semibold text-white hover:underline cursor-pointer">
                 account_name
               </span>
               <span>•</span>
@@ -324,7 +270,7 @@ export default function PlaylistPage() {
 
       {/* Playlist actions */}
       <div className="flex shrink-0 items-center justify-between px-5 py-4">
-        <div className="flex items-center justify-between w-full gap-3">
+        <div className="flex w-full items-center justify-between gap-3">
           <Button
             size="icon"
             className="size-10 rounded-xl bg-[#fa9fa2] text-black hover:bg-[#ffb1b3]"
@@ -343,7 +289,7 @@ export default function PlaylistPage() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-9 text-white/70 hover:bg-white/10 hover:text-white rounded-xl"
+                className="size-9 rounded-xl text-white/70 hover:bg-white/10 hover:text-white"
                 aria-label="Playlist options"
               >
                 <MoreHorizontal className="size-5" />
@@ -372,7 +318,6 @@ export default function PlaylistPage() {
 
       {/* Song list toolbar */}
       <div className="flex shrink-0 items-center justify-between gap-3 px-5 pb-3">
-        {/* Search - always stays on the left */}
         <div className="flex min-w-0 flex-1 items-center">
           {searchOpen ? (
             <div className="flex w-full max-w-xs items-center gap-2">
@@ -383,7 +328,7 @@ export default function PlaylistPage() {
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search songs or artists"
-                className="h-8 border-white/10 bg-white/[0.06] text-sm placeholder:text-white/40 focus-visible:ring-white/20 rounded-xl"
+                className="h-8 rounded-xl border-white/10 bg-white/[0.06] text-sm placeholder:text-white/40 focus-visible:ring-white/20"
               />
 
               <Button
@@ -413,7 +358,6 @@ export default function PlaylistPage() {
           )}
         </div>
 
-        {/* Sorting - always stays on the right */}
         <div className="flex shrink-0 items-center">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -459,7 +403,11 @@ export default function PlaylistPage() {
                     className="cursor-pointer justify-between rounded-xl text-white/75 focus:bg-white/10 focus:text-white data-[highlighted]:bg-white/10 data-[highlighted]:text-white"
                   >
                     {ascending ? "Ascending" : "Descending"}
-                    <Check className="size-4 text-[#fa9fa2]" />
+                    {!ascending ? (
+                      <ArrowDownWideNarrow className="size-4 text-[#fff]" />
+                    ) : (
+                      <ArrowUpWideNarrow className="size-4 text-[#fff]" />
+                    )}
                   </DropdownMenuItem>
                 </>
               )}
@@ -470,25 +418,20 @@ export default function PlaylistPage() {
 
       {/* Track list */}
       <div className="pb-6">
-        {/* Column headings */}
         <div className="playlist-track-grid sticky top-0 z-20 items-center gap-3 border-b border-white/10 bg-black/15 px-3 py-2 text-[11px] font-medium text-white/45 backdrop-blur-xl">
           <span className="text-center">#</span>
           <span>Title</span>
-
           <span id="trackListAlbum" className="min-w-0">
             Album
           </span>
-
           <span id="trackListDateAdded" className="min-w-0">
             Date added
           </span>
-
           <span className="flex justify-end pr-2">
             <Clock3 className="size-3.5" />
           </span>
         </div>
 
-        {/* Track rows */}
         {filteredTracks.map((track, index) => {
           const isPlaying = playingTrack === track.id;
 
@@ -567,10 +510,14 @@ export default function PlaylistPage() {
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <Search className="mb-3 size-7 text-white/30" />
 
-            <p className="text-sm font-medium text-white/75">No songs found</p>
+            <p className="text-sm font-medium text-white/75">
+              {search ? "No songs found" : "No songs in this playlist"}
+            </p>
 
             <p className="mt-1 text-xs text-white/40">
-              Try another song title or artist.
+              {search
+                ? "Try another song title or artist."
+                : "Songs will appear here once the playlist is loaded."}
             </p>
           </div>
         )}

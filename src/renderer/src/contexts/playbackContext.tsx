@@ -17,12 +17,18 @@ export interface Track {
   duration: number;
 }
 
+export interface LikedTrack extends Track {
+  album: string;
+  releaseDate: string;
+  dateAdded: string;
+}
+
 interface PlaybackContextType {
   track: Track | null;
 
-  likedTracks: SpotifyTrack[];
+  likedTracks: LikedTrack[];
   isLiked: (trackId: string) => boolean;
-  toggleLike: (track: SpotifyTrack) => void;
+  toggleLike: (track: LikedTrack) => void;
 
   spotify: ReturnType<typeof useSpotifyPlayer>;
 }
@@ -38,7 +44,7 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
 
   const [track, setTrack] = useState<Track | null>(null);
 
-  const [likedTracks, setLikedTracks] = useState<SpotifyTrack[]>(() => {
+  const [likedTracks, setLikedTracks] = useState<LikedTrack[]>(() => {
     try {
       return JSON.parse(localStorage.getItem("liked_tracks") ?? "[]");
     } catch {
@@ -75,13 +81,19 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
     return likedTracks.some((track) => track.id === trackId);
   };
 
-  const toggleLike = (track: SpotifyTrack) => {
+  const toggleLike = (track: LikedTrack) => {
     setLikedTracks((prev) => {
       if (prev.some((item) => item.id === track.id)) {
         return prev.filter((item) => item.id !== track.id);
       }
 
-      return [...prev, track];
+      return [
+        ...prev,
+        {
+          ...track,
+          dateAdded: new Date().toISOString(),
+        },
+      ];
     });
   };
 

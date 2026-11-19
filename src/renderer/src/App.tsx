@@ -117,7 +117,7 @@ export type PageType =
 function AppContent(): JSX.Element {
   const { track } = usePlayback();
 
-  const [currentPage, setCurrentPage] = useState<PageType>("playlist");
+  const [currentPage, setCurrentPage] = useState<PageType>("home");
 
   const [loggedIn, setLoggedIn] = useState(false);
   const [profile, setProfile] = useState<SpotifyUser | null>(null);
@@ -169,7 +169,7 @@ function AppContent(): JSX.Element {
           />
 
           <div className="flex min-h-0 w-full flex-1 flex-row">
-            <LibrarySidebar />
+            <LibrarySidebar setCurrentPage={setCurrentPage} />
             <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-y-auto scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent">
               {currentPage === "home" ? (
                 <HomePage

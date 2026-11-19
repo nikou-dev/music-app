@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
+import { cn } from "@/lib/utils";
+
 import { AnimatePresence, motion, stagger } from "motion/react";
 
 import {
@@ -8,7 +10,6 @@ import {
   List,
   Pin,
   PinOff,
-  Heart,
   X,
   PanelLeftClose,
   PanelLeftOpen,
@@ -24,7 +25,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
-import { cn } from "@/lib/utils";
+import LikedSongsCover from "./likedSongsCover";
+
+import { useContent } from "@/contexts/contentProvider";
+import type { PageType } from "@/App";
 
 type BaseLibraryItem = {
   id: string;
@@ -77,8 +81,8 @@ const sampleItems: LibraryItem[] = [
 ];
 
 interface LibrarySidebarProps {
+  setCurrentPage: (x: PageType) => void;
   onCreate?: () => void;
-  onSelect?: (item: LibraryItem) => void;
 }
 
 const animation = "duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]";
@@ -89,7 +93,12 @@ const collapseSection = cn(
   animation,
 );
 
-export function LibrarySidebar({ onCreate, onSelect }: LibrarySidebarProps) {
+export function LibrarySidebar({
+  setCurrentPage,
+  onCreate,
+}: LibrarySidebarProps) {
+  const { setOpenPlaylistId } = useContent();
+
   const [sidebarOpen, setSidebarOpen] = useState(() => {
     const saved = localStorage.getItem("library-sidebar-open");
 
@@ -442,7 +451,14 @@ export function LibrarySidebar({ onCreate, onSelect }: LibrarySidebarProps) {
                   <ContextMenuTrigger asChild>
                     <Button
                       variant="ghost"
-                      onClick={() => onSelect?.(item)}
+                      onClick={() => {
+                        console.log("open", item);
+
+                        if (item.type === "playlist") {
+                          setOpenPlaylistId(item.id);
+                          setCurrentPage("playlist");
+                        }
+                      }}
                       title={!sidebarOpen ? item.name : undefined}
                       className={cn(
                         "relative h-auto shrink-0 rounded-xl bg-transparent",
@@ -457,13 +473,7 @@ export function LibrarySidebar({ onCreate, onSelect }: LibrarySidebarProps) {
                     >
                       {/* Cover */}
                       {item.type === "playlist" && item.id === "liked-songs" ? (
-                        <div className="flex size-12 shrink-0 items-center justify-center rounded-sm bg-gradient-to-br from-violet-600 via-purple-500 to-sky-300">
-                          <Heart
-                            size={20}
-                            fill="white"
-                            className="text-white"
-                          />
-                        </div>
+                        <LikedSongsCover className="rounded-sm h-12" />
                       ) : (
                         <img
                           src={item.icon}
