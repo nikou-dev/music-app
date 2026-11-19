@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { cn } from "@/lib/utils";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -44,8 +46,6 @@ import LikedSongsCover from "@/components/main/likedSongsCover";
 import type { StoredPlaylist } from "@/utils/playlistHandler";
 
 import type { PageType } from "@/App";
-import type { PlaylistDetails } from "@/utils/playlistHandler";
-import { cn } from "@/lib/utils";
 import { EditPlaylistDetails } from "@/components/main/playlistEdit";
 
 type SortOption =
@@ -118,7 +118,7 @@ export default function PlaylistPage({ setCurrentPage }: PlaylistPageType) {
   const [edit, setEdit] = useState(false);
 
   // Fetch tracks for a Spotify playlist.
-  const fetchTracks = async (playlistId: string): Promise<Track[]> => {
+  const fetchTracks = async (_: string): Promise<Track[]> => {
     // TODO: Fetch tracks from Spotify using playlistId.
     return [];
   };
