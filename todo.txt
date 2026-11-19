@@ -1,4 +1,4 @@
-if playing song from current open playlist show the track as playing, otherwise no.
+Better playing indicator in playlists
 
 Pages:
 - Artist
