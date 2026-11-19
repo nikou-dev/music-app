@@ -10,6 +10,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu";
 
 import {
   Play,
@@ -23,6 +29,7 @@ import {
   ListMusic,
   ArrowDownWideNarrow,
   ArrowUpWideNarrow,
+  HeartOff,
 } from "lucide-react";
 
 import { useContent } from "@/contexts/contentProvider";
@@ -97,10 +104,8 @@ function parseReleaseDate(date: string) {
 }
 
 export default function PlaylistPage() {
-  const { track, spotify } = usePlayback();
-
+  const { track, spotify, likedTracks, toggleLike } = usePlayback();
   const { openPlaylistId } = useContent();
-  const { likedTracks } = usePlayback();
 
   const [tracks, setTracks] = useState<Track[]>([]);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -193,9 +198,12 @@ export default function PlaylistPage() {
     0,
   );
 
-  const totalDurationText = `${Math.floor(totalDuration / 3600)} hr ${Math.floor(
-    (totalDuration % 3600) / 60,
-  )} min`;
+  const totalSeconds = Math.floor(totalDuration / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+
+  const totalDurationText =
+    hours > 0 ? `${hours} hr ${minutes} min` : `${minutes} min`;
 
   const togglePlay = (trackId?: string) => {
     if (!trackId) {
@@ -218,6 +226,14 @@ export default function PlaylistPage() {
     }
 
     setPlayingTrack((current) => (current === trackId ? null : trackId));
+  };
+
+  const removeFromLikedSongs = (trackId: string) => {
+    const likedTrack = likedTracks.find((item) => item.id === trackId);
+
+    if (likedTrack) {
+      toggleLike(likedTrack);
+    }
   };
 
   const coverImages = tracks.slice(0, 4);
@@ -260,7 +276,9 @@ export default function PlaylistPage() {
                 account_name
               </span>
               <span>•</span>
-              <span>{tracks.length} songs</span>
+              <span>
+                {tracks.length} song{tracks.length > 1 ? "s" : ""}
+              </span>
               <span>•</span>
               <span>{totalDurationText}</span>
             </div>
@@ -436,73 +454,91 @@ export default function PlaylistPage() {
           const isPlaying = playingTrack === track.id;
 
           return (
-            <div
-              key={track.id}
-              className="playlist-track-grid group items-center gap-3 rounded-md px-3 py-2 transition-colors hover:bg-white/[0.08]"
-            >
-              <button
-                className="flex items-center justify-center text-xs text-white/50"
-                onClick={() => togglePlay(track.id)}
-                aria-label={isPlaying ? "Pause track" : "Play track"}
-              >
-                <span className={isPlaying ? "hidden" : "group-hover:hidden"}>
-                  {index + 1}
-                </span>
-
-                <span
-                  className={isPlaying ? "block" : "hidden group-hover:block"}
-                >
-                  {isPlaying ? (
-                    <Pause className="size-4 fill-current text-[#fa9fa2]" />
-                  ) : (
-                    <Play className="size-4 fill-current text-white" />
-                  )}
-                </span>
-              </button>
-
-              <div className="flex min-w-0 items-center gap-2.5">
-                <img
-                  src={track.cover}
-                  alt={track.album}
-                  className="size-10 shrink-0 rounded-sm object-cover"
-                />
-
-                <div className="min-w-0">
+            <ContextMenu key={track.id}>
+              <ContextMenuTrigger asChild>
+                <div className="playlist-track-grid group items-center gap-3 rounded-md px-3 py-2 transition-colors hover:bg-white/[0.08]">
                   <button
+                    className="flex items-center justify-center text-xs text-white/50"
                     onClick={() => togglePlay(track.id)}
-                    className={`block max-w-full truncate text-left text-xs font-medium transition-colors hover:underline ${
-                      isPlaying ? "text-[#fa9fa2]" : "text-white/90"
-                    }`}
+                    aria-label={isPlaying ? "Pause track" : "Play track"}
                   >
-                    {track.title}
+                    <span
+                      className={isPlaying ? "hidden" : "group-hover:hidden"}
+                    >
+                      {index + 1}
+                    </span>
+
+                    <span
+                      className={
+                        isPlaying ? "block" : "hidden group-hover:block"
+                      }
+                    >
+                      {isPlaying ? (
+                        <Pause className="size-4 fill-current text-[#fa9fa2]" />
+                      ) : (
+                        <Play className="size-4 fill-current text-white" />
+                      )}
+                    </span>
                   </button>
 
-                  <span className="block truncate text-[11px] text-white/50">
-                    {track.artist}
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <img
+                      src={track.cover}
+                      alt={track.album}
+                      className="size-10 shrink-0 rounded-sm object-cover"
+                    />
+
+                    <div className="min-w-0">
+                      <button
+                        onClick={() => togglePlay(track.id)}
+                        className={`block max-w-full truncate text-left text-xs font-medium transition-colors hover:underline ${
+                          isPlaying ? "text-[#fa9fa2]" : "text-white/90"
+                        }`}
+                      >
+                        {track.title}
+                      </button>
+
+                      <span className="block truncate text-[11px] text-white/50">
+                        {track.artist}
+                      </span>
+                    </div>
+                  </div>
+
+                  <span
+                    id="trackListAlbum"
+                    className="min-w-0 truncate text-xs text-white/65 cursor-pointer hover:underline"
+                    onClick={() => console.log("open album:", track.album)}
+                  >
+                    {track.album}
                   </span>
+
+                  <span
+                    id="trackListDateAdded"
+                    className="min-w-0 truncate text-xs text-white/50"
+                  >
+                    {formatDate(track.dateAdded)}
+                  </span>
+
+                  <div className="flex items-center justify-end gap-2">
+                    <span className="text-xs tabular-nums text-white/55">
+                      {formatDuration(track.duration)}
+                    </span>
+                  </div>
                 </div>
-              </div>
+              </ContextMenuTrigger>
 
-              <span
-                id="trackListAlbum"
-                className="min-w-0 truncate text-xs text-white/65"
-              >
-                {track.album}
-              </span>
-
-              <span
-                id="trackListDateAdded"
-                className="min-w-0 truncate text-xs text-white/50"
-              >
-                {formatDate(track.dateAdded)}
-              </span>
-
-              <div className="flex items-center justify-end gap-2">
-                <span className="text-xs tabular-nums text-white/55">
-                  {formatDuration(track.duration)}
-                </span>
-              </div>
-            </div>
+              {openPlaylistId === "liked-songs" && (
+                <ContextMenuContent className="w-52 rounded-xl border border-white/10 bg-[#181818]/95 p-1 text-white shadow-xl backdrop-blur-xl">
+                  <ContextMenuItem
+                    onSelect={() => removeFromLikedSongs(track.id)}
+                    className="cursor-pointer rounded-lg text-red-400 focus:bg-red-500/10 focus:text-red-400"
+                  >
+                    <HeartOff className="mr-2 size-4" />
+                    Remove from Liked Songs
+                  </ContextMenuItem>
+                </ContextMenuContent>
+              )}
+            </ContextMenu>
           );
         })}
 

@@ -1,3 +1,6 @@
+Store albumid in track info (for playlists + liked songs playlist)
+store last track in localstorage and load it up when app reopened
+
 Pages:
 - Playlist
 - Artist
@@ -8,3 +11,4 @@ Pages:
 Later:
 - Discover
 - Settings
+

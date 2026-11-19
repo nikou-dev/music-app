@@ -124,6 +124,15 @@ function AppContent(): JSX.Element {
 
   useEffect(() => {
     document.title = "Music App";
+
+    document.addEventListener("click", (event) => {
+      const target = event.target as HTMLElement;
+      const button = target.closest("button");
+
+      if (button) {
+        button.blur();
+      }
+    });
   }, []);
 
   useEffect(() => {
