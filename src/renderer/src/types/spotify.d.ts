@@ -64,6 +64,7 @@ declare global {
         album: {
           name: string;
           images: { url: string }[];
+          uri: string;
         };
       };
     };

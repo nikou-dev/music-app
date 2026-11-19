@@ -2,6 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 type PlayerStatus = "initializing" | "ready" | "not_ready" | "error";
 
+interface SavedPlayback {
+  trackId: string;
+  position: number;
+}
+
 interface UseSpotifyPlayerReturn {
   status: PlayerStatus;
   deviceId: string | null;
@@ -67,16 +72,34 @@ export function useSpotifyPlayer(): UseSpotifyPlayerReturn {
   const [deviceId, setDeviceId] = useState<string | null>(null);
   const [state, setState] = useState<SpotifyPlaybackState | null>(null);
 
+  const restoredPlaybackRef = useRef(false);
+  const restoringPlaybackRef = useRef(false);
+
   const [volume, setVolumeState] = useState(() => {
     const saved = localStorage.getItem("playback-volume");
-    const value = saved === null ? 0.5 : Number(saved);
+    const value = saved === null ? 1 : Number(saved);
 
-    return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0.5;
+    return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 1;
   });
 
   useEffect(() => {
     localStorage.setItem("playback-volume", volume.toString());
   }, [volume]);
+
+  useEffect(() => {
+    if (!state || restoringPlaybackRef.current) return;
+
+    const currentTrack = state.track_window.current_track;
+
+    if (!currentTrack) return;
+
+    const savedPlayback: SavedPlayback = {
+      trackId: currentTrack.id,
+      position: state.position,
+    };
+
+    localStorage.setItem("playback-state", JSON.stringify(savedPlayback));
+  }, [state]);
 
   useEffect(() => {
     if (status !== "ready") return;
@@ -120,6 +143,70 @@ export function useSpotifyPlayer(): UseSpotifyPlayerReturn {
   useEffect(() => {
     let cancelled = false;
 
+    async function restorePlayback(player: any) {
+      if (restoredPlaybackRef.current) return;
+      restoredPlaybackRef.current = true;
+
+      const stored = localStorage.getItem("playback-state");
+
+      if (!stored) {
+        return;
+      }
+
+      try {
+        const savedPlayback: SavedPlayback = JSON.parse(stored);
+
+        if (!savedPlayback.trackId) return;
+
+        restoringPlaybackRef.current = true;
+
+        await playTrack(savedPlayback.trackId, savedPlayback.position);
+
+        // Wait for the SDK to recognize the restored track.
+        let playbackState: SpotifyPlaybackState | null = null;
+
+        for (let attempt = 0; attempt < 100; attempt++) {
+          await new Promise((resolve) => setTimeout(resolve, 100));
+
+          playbackState = await player.getCurrentState();
+
+          if (
+            playbackState?.track_window.current_track.id ===
+            savedPlayback.trackId
+          ) {
+            break;
+          }
+
+          playbackState = null;
+        }
+
+        if (!playbackState) {
+          throw new Error("Spotify SDK did not recognize the restored track.");
+        }
+
+        // Ensure the restored track is paused.
+        for (let attempt = 0; attempt < 3; attempt++) {
+          await player.pause();
+
+          await new Promise((resolve) => setTimeout(resolve, 200));
+
+          playbackState = await player.getCurrentState();
+
+          if (playbackState?.paused) break;
+        }
+
+        if (!playbackState?.paused) {
+          throw new Error("Failed to pause restored playback.");
+        }
+
+        setState(playbackState);
+      } catch (error) {
+        console.error("Failed to restore playback:", error);
+      } finally {
+        restoringPlaybackRef.current = false;
+      }
+    }
+
     async function initialize() {
       try {
         await loadSpotifySDK();
@@ -128,7 +215,7 @@ export function useSpotifyPlayer(): UseSpotifyPlayerReturn {
 
         const player = new window.Spotify.Player({
           name: "My Music App",
-          volume: 0.5,
+          volume: 0,
 
           getOAuthToken: async (callback) => {
             try {
@@ -147,14 +234,17 @@ export function useSpotifyPlayer(): UseSpotifyPlayerReturn {
 
         playerRef.current = player as any;
 
-        player.addListener("ready", ({ device_id }) => {
+        player.addListener("ready", async ({ device_id }) => {
           if (cancelled) return;
 
           deviceIdRef.current = device_id;
           setDeviceId(device_id);
           setStatus("ready");
 
-          console.log("Spotify player ready:", device_id);
+          await restorePlayback(player);
+          await player.pause();
+
+          setVolume(volume);
         });
 
         player.addListener("not_ready", ({ device_id }) => {
@@ -208,42 +298,48 @@ export function useSpotifyPlayer(): UseSpotifyPlayerReturn {
     };
   }, []);
 
-  const playTrack = useCallback(async (trackId: string) => {
-    const currentDeviceId = deviceIdRef.current;
+  const playTrack = useCallback(
+    async (trackId: string, positionMs?: number) => {
+      const currentDeviceId = deviceIdRef.current;
 
-    if (!currentDeviceId) {
-      throw new Error("Spotify player is not ready yet.");
-    }
+      if (!currentDeviceId) {
+        throw new Error("Spotify player is not ready yet.");
+      }
 
-    const token = await window.electronAPI.spotify.getAccessToken();
+      const token = await window.electronAPI.spotify.getAccessToken();
 
-    if (!token) {
-      throw new Error("Spotify access token is unavailable.");
-    }
+      if (!token) {
+        throw new Error("Spotify access token is unavailable.");
+      }
 
-    const response = await fetch(
-      `https://api.spotify.com/v1/me/player/play?device_id=${encodeURIComponent(currentDeviceId)}`,
-      {
-        method: "PUT",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
+      const response = await fetch(
+        `https://api.spotify.com/v1/me/player/play?device_id=${encodeURIComponent(currentDeviceId)}`,
+        {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            uris: [`spotify:track:${trackId}`],
+            ...(positionMs !== undefined && {
+              position_ms: positionMs,
+            }),
+          }),
         },
-        body: JSON.stringify({
-          uris: [`spotify:track:${trackId}`],
-        }),
-      },
-    );
-
-    if (!response.ok) {
-      const error = await response.json().catch(() => null);
-
-      throw new Error(
-        error?.error?.message ??
-          `Spotify playback failed (${response.status}).`,
       );
-    }
-  }, []);
+
+      if (!response.ok) {
+        const error = await response.json().catch(() => null);
+
+        throw new Error(
+          error?.error?.message ??
+            `Spotify playback failed (${response.status}).`,
+        );
+      }
+    },
+    [],
+  );
 
   const pause = useCallback(async () => {
     await playerRef.current?.pause();
@@ -269,14 +365,15 @@ export function useSpotifyPlayer(): UseSpotifyPlayerReturn {
     await playerRef.current?.seek(positionMs);
   }, []);
 
-  const setVolume = async (value: number) => {
+  const setVolume = useCallback(async (value: number) => {
     const nextVolume = Math.max(0, Math.min(1, value));
+
+    setVolumeState(nextVolume);
 
     if (!playerRef.current) return;
 
     await playerRef.current.setVolume(nextVolume);
-    setVolumeState(nextVolume);
-  };
+  }, []);
 
   return {
     status,

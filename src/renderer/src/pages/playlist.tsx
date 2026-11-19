@@ -45,19 +45,11 @@ type SortOption =
   | "name"
   | "album"
   | "dateAdded"
-  | "releaseDate"
   | "length";
 
 type Track = Pick<
   LikedTrack,
-  | "id"
-  | "title"
-  | "artist"
-  | "album"
-  | "cover"
-  | "dateAdded"
-  | "releaseDate"
-  | "duration"
+  "id" | "title" | "artist" | "album" | "cover" | "dateAdded" | "duration"
 >;
 
 const sortLabels: Record<SortOption, string> = {
@@ -66,7 +58,6 @@ const sortLabels: Record<SortOption, string> = {
   name: "Name",
   album: "Album",
   dateAdded: "Date added",
-  releaseDate: "Release date",
   length: "Length",
 };
 
@@ -87,20 +78,6 @@ function formatDate(date: string) {
     day: "numeric",
     year: "numeric",
   });
-}
-
-function parseReleaseDate(date: string) {
-  if (!date) return 0;
-
-  const timestamp = new Date(
-    /^\d{4}$/.test(date)
-      ? `${date}-01-01`
-      : /^\d{4}-\d{2}$/.test(date)
-        ? `${date}-01`
-        : date,
-  ).getTime();
-
-  return Number.isNaN(timestamp) ? 0 : timestamp;
 }
 
 export default function PlaylistPage() {
@@ -179,10 +156,6 @@ export default function PlaylistPage() {
           break;
         case "dateAdded":
           comparison = a.dateAdded.localeCompare(b.dateAdded);
-          break;
-        case "releaseDate":
-          comparison =
-            parseReleaseDate(a.releaseDate) - parseReleaseDate(b.releaseDate);
           break;
         case "length":
           comparison = a.duration - b.duration;
@@ -273,7 +246,7 @@ export default function PlaylistPage() {
 
             <div className="flex items-center gap-2 text-xs text-white/70">
               <span className="font-semibold text-white hover:underline cursor-pointer">
-                account_name
+                {openPlaylistId === "liked-songs" ? "You" : "account_name"}
               </span>
               <span>•</span>
               <span>

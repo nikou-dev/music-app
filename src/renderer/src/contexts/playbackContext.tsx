@@ -13,13 +13,13 @@ export interface Track {
   title: string;
   artist: string;
   cover: string;
-  spotifyUri?: string;
   duration: number;
+  album: string;
+  spotifyUri?: string;
+  albumId?: string;
 }
 
 export interface LikedTrack extends Track {
-  album: string;
-  releaseDate: string;
   dateAdded: string;
 }
 
@@ -28,7 +28,7 @@ interface PlaybackContextType {
 
   likedTracks: LikedTrack[];
   isLiked: (trackId: string) => boolean;
-  toggleLike: (track: LikedTrack) => void;
+  toggleLike: (track: Track) => void;
 
   spotify: ReturnType<typeof useSpotifyPlayer>;
 }
@@ -46,12 +46,28 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
 
   const [likedTracks, setLikedTracks] = useState<LikedTrack[]>(() => {
     try {
-      return JSON.parse(localStorage.getItem("liked_tracks") ?? "[]");
+      const stored: unknown = JSON.parse(
+        localStorage.getItem("liked_tracks") ?? "[]",
+      );
+
+      if (!Array.isArray(stored)) {
+        return [];
+      }
+
+      return stored.map((item) => ({
+        ...item,
+        spotifyUri: item.spotifyUri ?? "",
+        album: item.album ?? "",
+        albumId: item.albumId ?? "",
+        releaseDate: item.releaseDate ?? "",
+        dateAdded: item.dateAdded ?? "",
+      })) as LikedTrack[];
     } catch {
       return [];
     }
   });
 
+  // Persist liked tracks.
   useEffect(() => {
     localStorage.setItem("liked_tracks", JSON.stringify(likedTracks));
   }, [likedTracks]);
@@ -73,22 +89,24 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
       artist: currentTrack.artists.map((artist) => artist.name).join(", "),
       cover: currentTrack.album.images[0]?.url ?? "",
       spotifyUri: currentTrack.uri,
-      duration: state.duration / 1000,
+      duration: state.duration,
+      album: currentTrack.album.name,
+      albumId: currentTrack.album.uri.replace("spotify:album:", ""),
     });
   }, [spotify.state]);
 
   const isLiked = (trackId: string) => {
-    return likedTracks.some((track) => track.id === trackId);
+    return likedTracks.some((item) => item.id === trackId);
   };
 
-  const toggleLike = (track: LikedTrack) => {
-    setLikedTracks((prev) => {
-      if (prev.some((item) => item.id === track.id)) {
-        return prev.filter((item) => item.id !== track.id);
+  const toggleLike = (track: Track) => {
+    setLikedTracks((previousTracks) => {
+      if (previousTracks.some((item) => item.id === track.id)) {
+        return previousTracks.filter((item) => item.id !== track.id);
       }
 
       return [
-        ...prev,
+        ...previousTracks,
         {
           ...track,
           dateAdded: new Date().toISOString(),

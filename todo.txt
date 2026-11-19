@@ -1,5 +1,6 @@
-Store albumid in track info (for playlists + liked songs playlist)
 store last track in localstorage and load it up when app reopened
+
+if playing song from current open playlist show the track as playing, otherwise no.
 
 Pages:
 - Playlist

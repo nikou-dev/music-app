@@ -57,7 +57,7 @@ const sampleItems: LibraryItem[] = [
     type: "playlist",
     name: "Liked Songs",
     icon: "",
-    creator: "N",
+    creator: "You",
     pinned: true,
     order: 1,
   },

@@ -60,6 +60,9 @@ export function Header({
 
   const addedTrackIds = likedTracks.map((track) => track.id);
 
+  const [searchFocused, setSearchFocused] = useState(false);
+  const searchContainerRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     if (searchTimeout.current) {
       clearTimeout(searchTimeout.current);
@@ -73,7 +76,6 @@ export function Header({
     searchTimeout.current = setTimeout(async () => {
       try {
         const tracks = await window.electronAPI.spotify.search(search);
-        console.log("results:", tracks);
         setResults(tracks);
       } catch (error) {
         console.error("Spotify search failed:", error);
@@ -103,7 +105,25 @@ export function Header({
     };
   }, []);
 
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        searchContainerRef.current &&
+        !searchContainerRef.current.contains(event.target as Node)
+      ) {
+        setSearchFocused(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+
   const handleAddTrack = (track: SpotifyTrack) => {
+    console.log("request like", track);
     toggleLike(track);
   };
 
@@ -129,13 +149,17 @@ export function Header({
         </Button>
 
         {/* Search */}
-        <div className="relative flex h-10 w-full items-center rounded-xl border border-white/10 bg-white/5 px-3 transition-colors hover:bg-white/10 focus-within:bg-white/10">
+        <div
+          ref={searchContainerRef}
+          className="relative flex h-10 w-full items-center rounded-xl border border-white/10 bg-white/5 px-3 transition-colors hover:bg-white/10 focus-within:bg-white/10"
+        >
           <Search className="mr-3 size-5 shrink-0 text-white/60 [app-region:no-drag]" />
 
           <div className="relative min-w-0 flex-1">
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              onFocus={() => setSearchFocused(true)}
               placeholder="What do you want to play?"
               className="h-full w-full border-0 bg-transparent px-0 pr-8 text-sm shadow-none placeholder:text-white/50 focus-visible:ring-0 focus-visible:ring-offset-0 [app-region:no-drag]"
             />
@@ -163,17 +187,22 @@ export function Header({
             variant="ghost"
             size="icon"
             className="size-8 shrink-0 rounded-xl text-white/70 hover:bg-white/10 hover:text-white [app-region:no-drag]"
-            onClick={() => setCurrentPage("discover")}
+            onClick={() => {
+              setSearchFocused(false);
+              setCurrentPage("discover");
+            }}
             title="Discover"
           >
             <Compass className="size-[21px]" />
           </Button>
 
-          <SearchResults
-            results={results}
-            onAdd={handleAddTrack}
-            addedTrackIds={addedTrackIds}
-          />
+          {searchFocused && (
+            <SearchResults
+              results={results}
+              onAdd={handleAddTrack}
+              addedTrackIds={addedTrackIds}
+            />
+          )}
         </div>
       </div>
 

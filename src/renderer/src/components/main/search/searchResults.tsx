@@ -1,8 +1,6 @@
 import { AnimatePresence, motion, stagger } from "motion/react";
 import { SearchResult } from "./searchResult";
 
-import backdropBlurUrl from "@/assets/backdrop-blur.svg?url";
-
 interface SearchResultsProps {
   results: SpotifyTrack[];
   onAdd?: (track: SpotifyTrack) => void;
