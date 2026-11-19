@@ -426,7 +426,7 @@ export function LibrarySidebar({ setCurrentPage }: LibrarySidebarProps) {
       </div>
 
       {/* Library items */}
-      <ScrollArea className="w-full min-w-0 shrink-0">
+      <ScrollArea className="w-full min-w-0 flex-1 min-h-0">
         <motion.div
           className={cn(
             "flex flex-col",
@@ -507,6 +507,7 @@ export function LibrarySidebar({ setCurrentPage }: LibrarySidebarProps) {
                           <LikedSongsCover className="size-12 rounded-sm" />
                         ) : (
                           <PlaylistCover
+                            playlistId={item.id}
                             className="rounded-sm"
                             size={50}
                             tracks={item.tracks}

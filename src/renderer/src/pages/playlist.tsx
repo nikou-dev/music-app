@@ -44,6 +44,9 @@ import LikedSongsCover from "@/components/main/likedSongsCover";
 import type { StoredPlaylist } from "@/utils/playlistHandler";
 
 import type { PageType } from "@/App";
+import type { PlaylistDetails } from "@/utils/playlistHandler";
+import { cn } from "@/lib/utils";
+import { EditPlaylistDetails } from "@/components/main/playlistEdit";
 
 type SortOption =
   | "custom"
@@ -111,6 +114,8 @@ export default function PlaylistPage({ setCurrentPage }: PlaylistPageType) {
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<SortOption>("custom");
   const [ascending, setAscending] = useState(true);
+
+  const [edit, setEdit] = useState(false);
 
   // Fetch tracks for a Spotify playlist.
   const fetchTracks = async (playlistId: string): Promise<Track[]> => {
@@ -292,6 +297,9 @@ export default function PlaylistPage({ setCurrentPage }: PlaylistPageType) {
   const isCurrentPlaylistPlaying =
     hasCurrentPlaylistPlayback && !spotify.state?.paused;
 
+  const canEditPlaylist =
+    playlist && !playlist?.creatorId && openPlaylistId !== "liked-songs";
+
   return (
     <div className="relative flex min-h-full flex-col overflow-visible text-white">
       {/* Playlist header */}
@@ -311,17 +319,28 @@ export default function PlaylistPage({ setCurrentPage }: PlaylistPageType) {
           {openPlaylistId === "liked-songs" ? (
             <LikedSongsCover className="size-[150px]" />
           ) : (
-            <PlaylistCover tracks={coverImages} />
+            <PlaylistCover
+              playlistId={openPlaylistId ?? ""}
+              tracks={coverImages}
+            />
           )}
 
           <div className="flex min-w-0 flex-col justify-end gap-2 pb-1">
             <span className="text-xs font-medium text-white/75">
-              {openPlaylistId === "liked-songs"
-                ? "Playlist"
-                : "Private Playlist"}
+              {playlist?.creatorId ? "Playlist" : "Private Playlist"}
             </span>
 
-            <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
+            <h1
+              className={cn(
+                "text-4xl font-bold tracking-tight sm:text-5xl",
+                canEditPlaylist ? "cursor-pointer" : "cursor-default",
+              )}
+              onClick={() => {
+                if (canEditPlaylist) {
+                  setEdit(true);
+                }
+              }}
+            >
               {openPlaylistId === "liked-songs"
                 ? "Liked Songs"
                 : (playlist?.name ?? "My Playlist")}
@@ -631,6 +650,11 @@ export default function PlaylistPage({ setCurrentPage }: PlaylistPageType) {
           </div>
         )}
       </div>
+      <EditPlaylistDetails
+        playlistId={openPlaylistId ?? ""}
+        edit={edit}
+        setEdit={setEdit}
+      />
     </div>
   );
 }

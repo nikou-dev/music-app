@@ -7,9 +7,11 @@ import {
   createPlaylist as storageCreatePlaylist,
   deletePlaylist as storageDeletePlaylist,
   renamePlaylist as storageRenamePlaylist,
+  updatePlaylistDetails as storageUpdatePlaylistDetails,
   addTrackToPlaylist as storageAddTrackToPlaylist,
   removeTrackFromPlaylist as storageRemoveTrackFromPlaylist,
   type StoredPlaylist,
+  type PlaylistDetails,
 } from "@/utils/playlistHandler";
 
 interface ContentContextType {
@@ -25,8 +27,9 @@ interface ContentContextType {
   playlists: StoredPlaylist[];
 
   createPlaylist: (name: string) => boolean;
-  deletePlaylist: (id: string) => boolean;
+  deletePlaylist: (id?: string | null) => boolean;
   renamePlaylist: (id: string, newName: string) => boolean;
+  updatePlaylistDetails: (id: string, details: PlaylistDetails) => boolean;
   addTrackToPlaylist: (id: string, track: Track) => boolean;
   removeTrackFromPlaylist: (id: string, trackId: string) => boolean;
 }
@@ -42,12 +45,10 @@ export function ContentProvider({ children }: ContentProviderProps) {
   const [openAlbumId, setOpenAlbumId] = useState<string | null>(null);
   const [openArtistId, setOpenArtistId] = useState<string | null>(null);
 
-  // Load playlists from localStorage on initialization.
   const [playlists, setPlaylists] = useState<StoredPlaylist[]>(() =>
     getPlaylists(),
   );
 
-  // Playlist handlers: update localStorage and context together.
   const createPlaylist = (name: string): boolean => {
     const updatedPlaylists = storageCreatePlaylist(name);
 
@@ -58,9 +59,7 @@ export function ContentProvider({ children }: ContentProviderProps) {
   };
 
   const deletePlaylist = (id?: string | null): boolean => {
-    if (!id) {
-      return false;
-    }
+    if (!id) return false;
 
     const updatedPlaylists = storageDeletePlaylist(id);
 
@@ -77,6 +76,18 @@ export function ContentProvider({ children }: ContentProviderProps) {
 
   const renamePlaylist = (id: string, newName: string): boolean => {
     const updatedPlaylists = storageRenamePlaylist(id, newName);
+
+    if (!updatedPlaylists) return false;
+
+    setPlaylists(updatedPlaylists);
+    return true;
+  };
+
+  const updatePlaylistDetails = (
+    id: string,
+    details: PlaylistDetails,
+  ): boolean => {
+    const updatedPlaylists = storageUpdatePlaylistDetails(id, details);
 
     if (!updatedPlaylists) return false;
 
@@ -119,6 +130,7 @@ export function ContentProvider({ children }: ContentProviderProps) {
         createPlaylist,
         deletePlaylist,
         renamePlaylist,
+        updatePlaylistDetails,
         addTrackToPlaylist,
         removeTrackFromPlaylist,
       }}

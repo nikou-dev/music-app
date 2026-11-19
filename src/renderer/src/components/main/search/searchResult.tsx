@@ -29,7 +29,7 @@ import {
 import { usePlayback } from "@/contexts/playbackContext";
 import { useContent } from "@/contexts/contentProvider";
 
-import { getPlaylists } from "@/utils/playlistHandler";
+import { PlaylistCover } from "../playlistCover";
 
 interface SearchResultType {
   added: boolean;
@@ -38,13 +38,11 @@ interface SearchResultType {
 }
 
 export function SearchResult({ added, track, onAdd }: SearchResultType) {
-  const { addTrackToPlaylist } = useContent();
+  const { addTrackToPlaylist, playlists } = useContent();
   const { spotify, track: playingTrack, setPlayingPlaylistId } = usePlayback();
 
   const [playCooldown, setPlayCooldown] = useState(false);
   const [playlistSearch, setPlaylistSearch] = useState("");
-
-  const playlists = useMemo(() => getPlaylists(), []);
 
   const filteredPlaylists = playlists.filter((playlist) =>
     playlist.name.toLowerCase().includes(playlistSearch.toLowerCase()),
@@ -194,7 +192,7 @@ export function SearchResult({ added, track, onAdd }: SearchResultType) {
                   onChange={(event) => setPlaylistSearch(event.target.value)}
                   onKeyDown={(event) => event.stopPropagation()}
                   placeholder="Search playlists"
-                  className="h-9 border-white/10 bg-white/5 pl-8 text-sm text-white placeholder:text-white/40 focus-visible:ring-0"
+                  className="h-9 border-white/10 bg-white/5 pl-8 text-sm text-white placeholder:text-white/40 focus-visible:ring-0 rounded-xl"
                 />
               </div>
 
@@ -206,7 +204,12 @@ export function SearchResult({ added, track, onAdd }: SearchResultType) {
                       onSelect={() => handleAddToPlaylist(playlist.id)}
                       className="cursor-pointer gap-2 rounded-lg focus:bg-white/10 focus:text-white"
                     >
-                      <ListMusic className="size-4 shrink-0 text-white/60" />
+                      <PlaylistCover
+                        playlistId={playlist.id}
+                        className="rounded-sm"
+                        size={35}
+                        tracks={playlist.tracks}
+                      />
                       <span className="truncate">{playlist.name}</span>
                     </DropdownMenuItem>
                   ))

@@ -4,10 +4,17 @@ export type StoredPlaylist = {
   id: string;
   name: string;
   tracks: Track[];
+  description?: string;
+  icon?: string;
 
-  // Other playlists
   creatorId?: string;
   creatorName?: string;
+};
+
+export type PlaylistDetails = {
+  name: string;
+  description: string;
+  icon: string;
 };
 
 const PLAYLISTS_KEY = "playlists";
@@ -38,7 +45,6 @@ export function getPlaylist(id: string): StoredPlaylist | undefined {
 
 export function createPlaylist(name: string): StoredPlaylist[] | null {
   const trimmedName = name.trim();
-
   const playlists = getPlaylists();
 
   if (!trimmedName) {
@@ -55,7 +61,7 @@ export function createPlaylist(name: string): StoredPlaylist[] | null {
 }
 
 export function deletePlaylist(id?: string | null): StoredPlaylist[] | null {
-  if (!id || id === "") {
+  if (!id) {
     return null;
   }
 
@@ -87,6 +93,24 @@ export function renamePlaylist(
   }
 
   playlist.name = trimmedName;
+
+  return savePlaylists(playlists);
+}
+
+export function updatePlaylistDetails(
+  id: string,
+  details: PlaylistDetails,
+): StoredPlaylist[] | null {
+  const playlists = getPlaylists();
+  const playlist = playlists.find((item) => item.id === id);
+
+  if (!playlist || !details.name.trim()) {
+    return null;
+  }
+
+  playlist.name = details.name.trim();
+  playlist.description = details.description.trim();
+  playlist.icon = details.icon;
 
   return savePlaylists(playlists);
 }
