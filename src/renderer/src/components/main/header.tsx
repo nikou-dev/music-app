@@ -29,7 +29,7 @@ import { toast } from "sonner";
 
 import { SearchResults } from "./search/searchResults";
 
-import { usePlayback } from "@/contexts/playback-context";
+import { usePlayback } from "@/contexts/playbackContext";
 import type { PageType } from "@/App";
 
 import appIcon from "@/assets/icon.png";
@@ -108,7 +108,7 @@ export function Header({
   };
 
   return (
-    <header className="relative flex h-[62px] w-full shrink-0 items-center justify-between border-b border-white/[0.1] bg-black/50 backdrop-blur-xl px-4 text-white [-webkit-app-region:drag] z-50">
+    <header className="relative flex h-[62px] w-full shrink-0 items-center justify-between border-b border-white/[0.1] bg-black/50 px-4 text-white [-webkit-app-region:drag] z-50">
       {/* Left: Branding */}
       <div className="flex w-[25%] items-center gap-2 [-webkit-app-region:drag]">
         <img src={appIcon} width={25} height={25} />

@@ -1,0 +1,39 @@
+/* Track list columns */
+.playlist-track-grid {
+  display: grid;
+  grid-template-columns:
+    32px
+    minmax(0, 2fr)
+    minmax(0, 1.3fr)
+    minmax(0, 1fr)
+    48px;
+}
+
+/* Hide date added and redistribute the available space */
+@media (max-width: 1100px) {
+  #trackListDateAdded {
+    display: none;
+  }
+
+  .playlist-track-grid {
+    grid-template-columns:
+      32px
+      minmax(0, 2fr)
+      minmax(0, 1.3fr)
+      48px;
+  }
+}
+
+/* Hide album and let title use the remaining space */
+@media (max-width: 1000px) {
+  #trackListAlbum {
+    display: none;
+  }
+
+  .playlist-track-grid {
+    grid-template-columns:
+      32px
+      minmax(0, 1fr)
+      48px;
+  }
+}

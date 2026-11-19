@@ -9,9 +9,12 @@ import { PlaybackSidebar } from "@/components/main/playbackSidebar";
 import { LibrarySidebar } from "@/components/main/librarySidebar";
 import { AnimatedBackground } from "./components/main/animated-background";
 
-import { PlaybackProvider, usePlayback } from "@/contexts/playback-context";
+import { PlaybackProvider, usePlayback } from "@/contexts/playbackContext";
 
-import { HomePage } from "./pages/home";
+import HomePage from "./pages/home";
+import PlaylistPage from "./pages/playlist";
+
+import { ContentProvider } from "./contexts/contentProvider";
 
 const testRecents = [
   {
@@ -114,7 +117,7 @@ export type PageType =
 function AppContent(): JSX.Element {
   const { track } = usePlayback();
 
-  const [currentPage, setCurrentPage] = useState<PageType>("home");
+  const [currentPage, setCurrentPage] = useState<PageType>("playlist");
 
   const [loggedIn, setLoggedIn] = useState(false);
   const [profile, setProfile] = useState<SpotifyUser | null>(null);
@@ -176,6 +179,8 @@ function AppContent(): JSX.Element {
                     console.log("Selected home item:", item);
                   }}
                 />
+              ) : currentPage === "playlist" ? (
+                <PlaylistPage />
               ) : null}
             </div>
             <PlaybackSidebar />
@@ -192,9 +197,11 @@ function AppContent(): JSX.Element {
 
 function App(): JSX.Element {
   return (
-    <PlaybackProvider>
-      <AppContent />
-    </PlaybackProvider>
+    <ContentProvider>
+      <PlaybackProvider>
+        <AppContent />
+      </PlaybackProvider>
+    </ContentProvider>
   );
 }
 

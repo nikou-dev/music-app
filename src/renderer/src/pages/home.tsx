@@ -65,7 +65,11 @@ const cardTransition = {
   ease: [0.22, 1, 0.36, 1] as const,
 };
 
-export function HomePage({ recents, playlists, onSelect }: HomePageProps) {
+export default function HomePage({
+  recents,
+  playlists,
+  onSelect,
+}: HomePageProps) {
   const [showAllRecents, setShowAllRecents] = useState(false);
 
   const prevRef = useRef<HTMLButtonElement>(null);
@@ -270,5 +274,3 @@ export function HomePage({ recents, playlists, onSelect }: HomePageProps) {
     </div>
   );
 }
-
-export default HomePage;

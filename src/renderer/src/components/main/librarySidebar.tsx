@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { AnimatePresence, motion, stagger } from "motion/react";
 
@@ -90,12 +90,20 @@ const collapseSection = cn(
 );
 
 export function LibrarySidebar({ onCreate, onSelect }: LibrarySidebarProps) {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => {
+    const saved = localStorage.getItem("library-sidebar-open");
+
+    return saved !== null ? saved === "true" : true;
+  });
 
   const [items, setItems] = useState<LibraryItem[]>(sampleItems);
   const [filter, setFilter] = useState<Filter>("all");
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    localStorage.setItem("library-sidebar-open", String(sidebarOpen));
+  }, [sidebarOpen]);
 
   const filteredItems = useMemo(() => {
     return items

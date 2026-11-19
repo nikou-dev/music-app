@@ -20,7 +20,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 
-import { usePlayback } from "@/contexts/playback-context";
+import { usePlayback } from "@/contexts/playbackContext";
 
 import { getCoverColor } from "@/lib/cover-color";
 

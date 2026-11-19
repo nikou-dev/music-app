@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { Heart, Pause, Play } from "lucide-react";
 
-import { usePlayback } from "@/contexts/playback-context";
+import { usePlayback } from "@/contexts/playbackContext";
 
 interface SearchResultType {
   added: boolean;

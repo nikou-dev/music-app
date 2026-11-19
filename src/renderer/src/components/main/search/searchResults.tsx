@@ -22,25 +22,22 @@ export function SearchResults({
             opacity: 0,
             y: -10,
             scale: 0.98,
-            filter: "blur(6px)",
           }}
           animate={{
             opacity: 1,
             y: 0,
             scale: 1,
-            filter: "blur(0px)",
           }}
           exit={{
             opacity: 0,
             y: -8,
             scale: 0.98,
-            filter: "blur(4px)",
           }}
           transition={{
-            duration: 0.1,
+            duration: 0.3,
             ease: [0.22, 1, 0.36, 1],
           }}
-          className="absolute left-0 top-[calc(100%+1rem)] z-50 w-full overflow-hidden rounded-xl border border-white/[0.08] bg-black/80 shadow-[0_12px_40px_rgba(0,0,0,0.4)] [app-region:no-drag]"
+          className="absolute left-0 top-[calc(100%+1rem)] z-50 w-full overflow-hidden rounded-xl border border-white/[0.08] bg-black/15 shadow-[0_12px_40px_rgba(0,0,0,0.4)] backdrop-blur-sm [app-region:no-drag]"
         >
           <div className="max-h-[390px] overflow-y-auto p-2 scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent">
             <motion.div

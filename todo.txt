@@ -1,9 +1,10 @@
-Music app fixes needed:
-- Check volume logic, slider seems weird and doesn't feel like there is any difference between 50%-100%
-
 Pages:
 - Playlist
 - Artist
+- Album
+
+- Playback sidebar
 
 Later:
-- Playback sidebar
+- Discover
+- Settings
