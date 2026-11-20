@@ -135,6 +135,8 @@ export async function loginWithSpotify(): Promise<LoginResponse> {
           error_description?: string;
         };
 
+        console.log("login result:", tokenData);
+
         if (
           !tokenResponse.ok ||
           !tokenData.access_token ||

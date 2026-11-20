@@ -16,6 +16,14 @@ export async function validateSpotifySession(
     return false;
   }
 
+  if (response.status === 429) {
+    const retryAfter = response.headers.get("Retry-After");
+
+    throw new Error(
+      `Spotify rate limited validation. Retry after ${retryAfter ?? "an unspecified interval"} seconds.`,
+    );
+  }
+
   if (!response.ok) {
     throw new Error(`Spotify validation failed: ${response.status}`);
   }

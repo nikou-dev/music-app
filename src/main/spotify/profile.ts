@@ -11,7 +11,6 @@ export async function getSpotifyProfile(
   spotifyAccessToken: string | null,
 ): Promise<SpotifyUser> {
   if (!spotifyAccessToken) {
-    spotifyAccessToken = null;
     throw new Error("Spotify session expired. Please reconnect.");
   }
 
@@ -22,7 +21,13 @@ export async function getSpotifyProfile(
   });
 
   if (!response.ok) {
-    throw new Error("Failed to retrieve Spotify profile.");
+    const retryAfter = response.headers.get("Retry-After");
+    const body = await response.text();
+
+    throw new Error(
+      `Spotify profile failed: ${response.status} ${response.statusText}. ` +
+        `Retry-After: ${retryAfter ?? "N/A"}. Response: ${body}`,
+    );
   }
 
   return response.json() as Promise<SpotifyUser>;

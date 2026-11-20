@@ -94,17 +94,6 @@ app.whenReady().then(async () => {
     if (session) {
       spotifyAccessToken = session.token;
       spotifyAccessTokenExpiresAt = session.expiry;
-
-      const isValid = await validateSpotifySession(
-        spotifyAccessToken,
-        spotifyAccessTokenExpiresAt,
-      );
-
-      if (!isValid) {
-        spotifyAccessToken = null;
-        spotifyAccessTokenExpiresAt = 0;
-        await deleteSpotifyRefreshToken();
-      }
     }
   } catch (error) {
     console.error("Failed to restore Spotify session:", error);
@@ -167,6 +156,11 @@ app.whenReady().then(async () => {
   });
 
   ipcMain.handle("spotify:restore-session", async () => {
+    // Session was already restored during application startup.
+    if (spotifyAccessToken && Date.now() < spotifyAccessTokenExpiresAt) {
+      return true;
+    }
+
     const session = await refreshSpotifySession();
 
     if (!session) {
@@ -179,19 +173,7 @@ app.whenReady().then(async () => {
     spotifyAccessToken = session.token;
     spotifyAccessTokenExpiresAt = session.expiry;
 
-    const isValid = await validateSpotifySession(
-      spotifyAccessToken,
-      spotifyAccessTokenExpiresAt,
-    );
-
-    if (!isValid) {
-      spotifyAccessToken = null;
-      spotifyAccessTokenExpiresAt = 0;
-
-      await deleteSpotifyRefreshToken();
-    }
-
-    return isValid;
+    return true;
   });
 
   ipcMain.handle("spotify:logout", async () => {
@@ -226,6 +208,10 @@ app.whenReady().then(async () => {
   });
 
   ipcMain.handle("spotify:profile", async () => {
+    if (!spotifyAccessToken) {
+      throw new Error("Spotify session is not authenticated.");
+    }
+
     return getSpotifyProfile(spotifyAccessToken);
   });
 
