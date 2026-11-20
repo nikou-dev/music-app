@@ -1,0 +1,38 @@
+export interface AppSettings {
+  nextSongCard: {
+    enabled: boolean;
+  };
+}
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  nextSongCard: {
+    enabled: true,
+  },
+};
+
+const SETTINGS_KEY = "app-settings";
+
+export function getSettings(): AppSettings {
+  try {
+    const stored = localStorage.getItem(SETTINGS_KEY);
+
+    if (!stored) return DEFAULT_SETTINGS;
+
+    const parsed = JSON.parse(stored);
+
+    return {
+      ...DEFAULT_SETTINGS,
+      ...parsed,
+      nextSongCard: {
+        ...DEFAULT_SETTINGS.nextSongCard,
+        ...parsed.nextSongCard,
+      },
+    };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+export function saveSettings(settings: AppSettings): void {
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+}

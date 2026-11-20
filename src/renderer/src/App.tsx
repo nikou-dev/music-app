@@ -15,6 +15,7 @@ import HomePage from "./pages/home";
 import PlaylistPage from "./pages/playlist";
 
 import { ContentProvider } from "./contexts/contentProvider";
+import SettingsPage from "./pages/settings";
 
 const testRecents = [
   {
@@ -190,6 +191,8 @@ function AppContent(): JSX.Element {
                 />
               ) : currentPage === "playlist" ? (
                 <PlaylistPage setCurrentPage={setCurrentPage} />
+              ) : currentPage === "settings" ? (
+                <SettingsPage />
               ) : null}
             </div>
             <PlaybackSidebar />
