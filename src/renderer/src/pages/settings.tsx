@@ -1,10 +1,13 @@
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 
-import { getSettings, saveSettings, type AppSettings } from "@/utils/settings";
+import { Search } from "lucide-react";
+
+import { usePlayback } from "@/contexts/playbackContext";
 
 interface SettingRowProps {
   title: string;
@@ -27,26 +30,10 @@ function SettingRow({ title, description, children }: SettingRowProps) {
   );
 }
 
-interface SettingsPageProps {
-  settings?: AppSettings;
-  onSettingsUpdate?: (settings: AppSettings) => void;
-}
-
-export default function SettingsPage({
-  settings: initialSettings,
-  onSettingsUpdate,
-}: SettingsPageProps) {
-  const [settings, setSettings] = useState<AppSettings>(
-    () => initialSettings ?? getSettings(),
-  );
+export default function SettingsPage() {
+  const { settings, updateSettings, resetSettings } = usePlayback();
 
   const [search, setSearch] = useState("");
-
-  const updateSettings = (updatedSettings: AppSettings) => {
-    setSettings(updatedSettings);
-    saveSettings(updatedSettings);
-    onSettingsUpdate?.(updatedSettings);
-  };
 
   const updateNextSongCard = (enabled: boolean) => {
     updateSettings({
@@ -56,6 +43,13 @@ export default function SettingsPage({
         enabled,
       },
     });
+
+    toast("Settings updated!");
+  };
+
+  const handleReset = () => {
+    resetSettings();
+    toast("Settings have been reset!");
   };
 
   const sections = useMemo(
@@ -135,6 +129,32 @@ export default function SettingsPage({
           </p>
         )}
       </div>
+
+      <section className="flex flex-col gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">Reset Settings</h2>
+          <p className="mt-1 text-xs text-white/45">
+            Restore all application settings to their default values.
+          </p>
+        </div>
+
+        <div className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-white/[0.025] px-4 py-3">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-white">Reset all settings</p>
+            <p className="mt-1 text-xs text-white/45">
+              This action cannot be undone.
+            </p>
+          </div>
+
+          <Button
+            variant="outline"
+            className="rounded-xl border-red-400/20 bg-red-400/[0.08] text-red-300 hover:border-red-400/30 hover:bg-red-400/[0.15] hover:text-red-200"
+            onClick={handleReset}
+          >
+            Reset
+          </Button>
+        </div>
+      </section>
     </div>
   );
 }

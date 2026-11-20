@@ -8,6 +8,14 @@ import {
 
 import { useSpotifyPlayer } from "@/hooks/useSpotifyPlayer";
 
+import {
+  DEFAULT_SETTINGS,
+  getSettings,
+  resetStoredSettings,
+  saveSettings,
+  type AppSettings,
+} from "@/utils/settings";
+
 export interface Track {
   id: string;
   title: string;
@@ -32,6 +40,10 @@ interface PlaybackContextType {
   playingPlaylistId: string | null;
   setPlayingPlaylistId: (id: string | null) => void;
 
+  settings: AppSettings;
+  updateSettings: (settings: AppSettings) => void;
+  resetSettings: () => void;
+
   spotify: ReturnType<typeof useSpotifyPlayer>;
 }
 
@@ -49,6 +61,8 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
   const [playingPlaylistId, setPlayingPlaylistId] = useState<string | null>(
     () => localStorage.getItem("playing_playlist_id"),
   );
+
+  const [settings, setSettings] = useState<AppSettings>(() => getSettings());
 
   const [likedTracks, setLikedTracks] = useState<LikedTrack[]>(() => {
     try {
@@ -85,6 +99,11 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
   useEffect(() => {
     localStorage.setItem("liked_tracks", JSON.stringify(likedTracks));
   }, [likedTracks]);
+
+  // Persist settings.
+  useEffect(() => {
+    saveSettings(settings);
+  }, [settings]);
 
   // Sync current track from Spotify.
   useEffect(() => {
@@ -129,6 +148,15 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
     });
   };
 
+  const updateSettings = (updatedSettings: AppSettings) => {
+    setSettings(updatedSettings);
+  };
+
+  const resetSettings = () => {
+    resetStoredSettings();
+    setSettings(DEFAULT_SETTINGS);
+  };
+
   return (
     <PlaybackContext.Provider
       value={{
@@ -138,6 +166,9 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
         toggleLike,
         playingPlaylistId,
         setPlayingPlaylistId,
+        settings,
+        updateSettings,
+        resetSettings,
         spotify,
       }}
     >

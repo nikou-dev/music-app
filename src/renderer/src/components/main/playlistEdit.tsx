@@ -95,7 +95,7 @@ export function EditPlaylistDetails({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[540px] gap-5 rounded-xl border-white/10 bg-black/20 p-6 text-white backdrop-blur-xl [&>button]:hidden">
+      <DialogContent className="max-w-[540px] gap-5 !rounded-2xl border-white/10 bg-black/20 p-6 text-white backdrop-blur-xl [&>button]:hidden">
         <DialogHeader>
           <DialogTitle className="text-2xl font-bold">Edit details</DialogTitle>
         </DialogHeader>
