@@ -1,3 +1,8 @@
+Unable to play songs through search
+say remove from playlist if already on playlist on search item add to playlist menu
+
+
+
 Better playing indicator in playlists
 Better playing indicator in search
 
