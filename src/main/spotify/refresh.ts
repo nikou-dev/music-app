@@ -6,6 +6,8 @@ import { getSpotifyConfig } from "./config";
 
 const TOKEN_PATH = join(app.getPath("userData"), "spotify-refresh-token.dat");
 
+const REFRESH_BUFFER = 60_000;
+
 interface RefreshResponse {
   access_token?: string;
   refresh_token?: string;
@@ -19,16 +21,24 @@ export interface RefreshedSpotifySession {
   expiry: number;
 }
 
+let cachedSession: RefreshedSpotifySession | null = null;
+
+let refreshPromise: Promise<RefreshedSpotifySession | null> | null = null;
+
 export async function saveSpotifyRefreshToken(
   refreshToken: string,
 ): Promise<void> {
   const available = await safeStorage.isAsyncEncryptionAvailable();
+
   if (!available) {
     throw new Error("Electron secure storage is unavailable.");
   }
 
   const encrypted = await safeStorage.encryptStringAsync(refreshToken);
+
   await writeFile(TOKEN_PATH, encrypted);
+
+  // The refresh token remains unchanged, so the cached session stays valid.
 }
 
 export async function loadSpotifyRefreshToken(): Promise<string | null> {
@@ -39,6 +49,7 @@ export async function loadSpotifyRefreshToken(): Promise<string | null> {
 
     const encrypted = await readFile(TOKEN_PATH);
     const decrypted = await safeStorage.decryptStringAsync(encrypted);
+
     return decrypted.result;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
@@ -50,6 +61,8 @@ export async function loadSpotifyRefreshToken(): Promise<string | null> {
 }
 
 export async function deleteSpotifyRefreshToken(): Promise<void> {
+  cachedSession = null;
+
   try {
     await unlink(TOKEN_PATH);
   } catch (error) {
@@ -60,48 +73,71 @@ export async function deleteSpotifyRefreshToken(): Promise<void> {
 }
 
 export async function refreshSpotifySession(): Promise<RefreshedSpotifySession | null> {
-  const { clientId } = getSpotifyConfig();
-
-  const refreshToken = await loadSpotifyRefreshToken();
-
-  if (!refreshToken) {
-    return null;
+  // Reuse an existing valid access token.
+  if (cachedSession && Date.now() < cachedSession.expiry - REFRESH_BUFFER) {
+    return cachedSession;
   }
 
-  const response = await fetch("https://accounts.spotify.com/api/token", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: new URLSearchParams({
-      grant_type: "refresh_token",
-      refresh_token: refreshToken,
-      client_id: clientId,
-    }),
-  });
+  // Prevent multiple simultaneous refresh requests.
+  if (refreshPromise) {
+    return refreshPromise;
+  }
 
-  const data = (await response.json()) as RefreshResponse;
+  refreshPromise = (async () => {
+    const refreshToken = await loadSpotifyRefreshToken();
 
-  if (!response.ok || !data.access_token) {
-    if (data.error === "invalid_grant") {
-      await deleteSpotifyRefreshToken();
+    if (!refreshToken) {
+      cachedSession = null;
       return null;
     }
 
-    throw new Error(
-      data.error_description ??
-        data.error ??
-        "Failed to refresh Spotify session.",
-    );
-  }
+    const { clientId } = getSpotifyConfig();
 
-  // Spotify can return a replacement refresh token.
-  if (data.refresh_token) {
-    await saveSpotifyRefreshToken(data.refresh_token);
-  }
+    const response = await fetch("https://accounts.spotify.com/api/token", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: refreshToken,
+        client_id: clientId,
+      }),
+    });
 
-  return {
-    token: data.access_token,
-    expiry: Date.now() + (data.expires_in ?? 3600) * 1000,
-  };
+    const data = (await response.json()) as RefreshResponse;
+
+    if (!response.ok || !data.access_token) {
+      if (data.error === "invalid_grant") {
+        await deleteSpotifyRefreshToken();
+        return null;
+      }
+
+      throw new Error(
+        data.error_description ??
+          data.error ??
+          `Failed to refresh Spotify session (${response.status}).`,
+      );
+    }
+
+    // Preserve the existing refresh token unless Spotify replaces it.
+    if (data.refresh_token && data.refresh_token !== refreshToken) {
+      await saveSpotifyRefreshToken(data.refresh_token);
+    }
+
+    const session: RefreshedSpotifySession = {
+      token: data.access_token,
+      expiry: Date.now() + (data.expires_in ?? 3600) * 1000,
+    };
+
+    cachedSession = session;
+
+    return session;
+  })();
+
+  try {
+    return await refreshPromise;
+  } finally {
+    refreshPromise = null;
+  }
 }
