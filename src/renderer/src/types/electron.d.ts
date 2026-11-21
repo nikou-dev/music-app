@@ -1,3 +1,5 @@
+import type { LyricsResponse } from "./lyrics";
+
 export {};
 
 declare global {
@@ -20,6 +22,9 @@ declare global {
         getProfile: () => Promise<SpotifyUser>;
         getAccessToken: () => Promise<string | null>;
         search: (query: string) => Promise<SpotifyTrack[]>;
+      };
+      lyrics: {
+        fetch: (trackId: string) => Promise<LyricsResponse | null>;
       };
     };
   }

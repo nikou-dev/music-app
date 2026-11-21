@@ -1,0 +1,110 @@
+.spicy-lyrics {
+  --lyrics-size: clamp(1.5rem, 3vw, 2.2rem);
+}
+
+.spicy-lyrics .line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.3em;
+
+  font-size: var(--lyrics-size);
+  font-weight: 700;
+  line-height: 1.25;
+
+  transition: opacity 200ms cubic-bezier(0.61, 1, 0.88, 1);
+}
+
+.spicy-lyrics .line.OppositeAligned {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.spicy-lyrics .line .word {
+  --lyrics-progress: 0%;
+  --text-shadow-blur-radius: 4px;
+  --text-shadow-opacity: 0%;
+
+  display: inline-block;
+  position: relative;
+
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+
+  background-image: linear-gradient(
+    to right,
+    #fff 0%,
+    #fff var(--lyrics-progress),
+    rgba(255, 255, 255, 0.4) var(--lyrics-progress),
+    rgba(255, 255, 255, 0.4) 100%
+  );
+
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+
+  background-clip: text;
+  -webkit-background-clip: text;
+
+  transform-origin: center;
+  will-change: transform, scale;
+
+  text-shadow: 0 0 var(--text-shadow-blur-radius)
+    rgba(255, 255, 255, var(--text-shadow-opacity));
+}
+
+.spicy-lyrics .line.NotSung {
+  opacity: 0.45;
+}
+
+.spicy-lyrics .line.Active {
+  opacity: 1;
+}
+
+.spicy-lyrics .line.Sung {
+  opacity: 0.5;
+}
+
+.spicy-lyrics .line.bg-line {
+  font-size: calc(var(--lyrics-size) * 0.72);
+  opacity: 0.55;
+}
+
+.spicy-lyrics .line.bg-line.Active {
+  opacity: 0.85;
+}
+
+.spicy-lyrics .line .word {
+  transition: color 150ms ease;
+}
+
+.spicy-lyrics .line .word:hover {
+  cursor: default;
+}
+
+#SpicyLyricsPage {
+  width: 100%;
+  height: 100%;
+  container-type: inline-size;
+}
+
+#SpicyLyricsPage .LyricsContainer {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+#SpicyLyricsPage .LyricsContent {
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+
+#SpicyLyricsPage .LyricsContent::-webkit-scrollbar {
+  display: none;
+}
+
+#SpicyLyricsPage .SpicyLyricsScrollContainer {
+  width: 100%;
+}

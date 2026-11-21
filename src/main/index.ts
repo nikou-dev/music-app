@@ -223,6 +223,45 @@ app.whenReady().then(async () => {
     );
   });
 
+  ipcMain.handle(
+    "lyrics:fetch",
+    async (_event, trackId: string): Promise<any> => {
+      if (typeof trackId !== "string" || !trackId.trim()) {
+        return null;
+      }
+
+      try {
+        const requestUrl = `https://api.spicylyrics.org/v1/lyrics/${trackId}`;
+        const response = await fetch(requestUrl, {
+          headers: {
+            Authorization: `Bearer ${process.env.SPICY_LYRICS_KEY}`,
+          },
+        });
+
+        if (!response.ok) {
+          console.error(`Spicy Lyrics request failed: ${response.status}`);
+          return null;
+        }
+
+        const result: unknown = await response.json();
+
+        if (
+          typeof result !== "object" ||
+          result === null ||
+          !("Body" in result)
+        ) {
+          return null;
+        }
+
+        console.log("valid");
+        return result;
+      } catch (error) {
+        console.error("Failed to fetch lyrics:", error);
+        return null;
+      }
+    },
+  );
+
   createWindow();
 
   app.on("activate", function () {

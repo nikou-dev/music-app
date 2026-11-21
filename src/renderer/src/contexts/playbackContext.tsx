@@ -8,6 +8,8 @@ import {
 
 import { useSpotifyPlayer } from "@/hooks/useSpotifyPlayer";
 
+import type { LyricsBody } from "@/types/lyrics";
+
 import {
   DEFAULT_SETTINGS,
   getSettings,
@@ -30,8 +32,17 @@ export interface Track {
 
 export interface LikedTrack extends Track {}
 
+interface CachedLyrics {
+  lyrics: LyricsBody;
+  cachedAt: number;
+}
+
 interface PlaybackContextType {
   track: Track | null;
+
+  lyrics: LyricsBody | null;
+  lyricsLoading: boolean;
+  lyricsError: string | null;
 
   likedTracks: Track[];
   isLiked: (trackId: string) => boolean;
@@ -53,10 +64,88 @@ interface PlaybackProviderProps {
   children: ReactNode;
 }
 
+const LYRICS_CACHE_KEY = "lyrics_cache";
+const LYRICS_CACHE_DURATION = 30 * 24 * 60 * 60 * 1000;
+
+function isLyricsBody(value: unknown): value is LyricsBody {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+
+  return (
+    "Type" in value &&
+    value.Type === "Syllable" &&
+    "Content" in value &&
+    Array.isArray(value.Content)
+  );
+}
+
+function getCachedLyrics(trackId: string): LyricsBody | null {
+  try {
+    const stored: unknown = JSON.parse(
+      localStorage.getItem(LYRICS_CACHE_KEY) ?? "{}",
+    );
+
+    if (typeof stored !== "object" || stored === null) {
+      return null;
+    }
+
+    const cache = stored as Record<string, unknown>;
+    const entry = cache[trackId];
+
+    if (typeof entry !== "object" || entry === null) {
+      return null;
+    }
+
+    const cached = entry as Partial<CachedLyrics>;
+
+    if (typeof cached.cachedAt !== "number" || !isLyricsBody(cached.lyrics)) {
+      return null;
+    }
+
+    if (Date.now() - cached.cachedAt > LYRICS_CACHE_DURATION) {
+      delete cache[trackId];
+      localStorage.setItem(LYRICS_CACHE_KEY, JSON.stringify(cache));
+
+      return null;
+    }
+
+    return cached.lyrics;
+  } catch {
+    return null;
+  }
+}
+
+function saveCachedLyrics(trackId: string, lyrics: LyricsBody): void {
+  try {
+    const stored: unknown = JSON.parse(
+      localStorage.getItem(LYRICS_CACHE_KEY) ?? "{}",
+    );
+
+    const cache =
+      typeof stored === "object" && stored !== null
+        ? (stored as Record<string, unknown>)
+        : {};
+
+    cache[trackId] = {
+      lyrics,
+      cachedAt: Date.now(),
+    } satisfies CachedLyrics;
+
+    localStorage.setItem(LYRICS_CACHE_KEY, JSON.stringify(cache));
+  } catch (error) {
+    console.error("Failed to cache lyrics:", error);
+  }
+}
+
 export function PlaybackProvider({ children }: PlaybackProviderProps) {
   const spotify = useSpotifyPlayer();
 
   const [track, setTrack] = useState<Track | null>(null);
+
+  const [lyrics, setLyrics] = useState<LyricsBody | null>(null);
+  const [lyricsLoading, setLyricsLoading] = useState(false);
+  const [lyricsError, setLyricsError] = useState<string | null>(null);
 
   const [playingPlaylistId, setPlayingPlaylistId] = useState<string | null>(
     () => localStorage.getItem("playing_playlist_id"),
@@ -87,6 +176,7 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
     }
   });
 
+  // Persist playing playlist.
   useEffect(() => {
     if (playingPlaylistId) {
       localStorage.setItem("playing_playlist_id", playingPlaylistId);
@@ -128,6 +218,73 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
     });
   }, [spotify.state]);
 
+  // Clear lyrics when the current track changes.
+  useEffect(() => {
+    setLyrics(null);
+    setLyricsError(null);
+    setLyricsLoading(false);
+  }, [track?.id]);
+
+  // Fetch lyrics when the current track starts playing.
+  useEffect(() => {
+    const trackId = track?.id;
+    const isPlaying = spotify.state && !spotify.state.paused;
+
+    if (!trackId || !isPlaying) {
+      return;
+    }
+
+    // Use cached lyrics when available.
+    const cachedLyrics = getCachedLyrics(trackId);
+
+    if (cachedLyrics) {
+      setLyrics(cachedLyrics);
+      setLyricsLoading(false);
+      setLyricsError(null);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const fetchLyrics = async () => {
+      setLyricsLoading(true);
+      setLyricsError(null);
+
+      try {
+        const response = await window.electronAPI.lyrics.fetch(trackId);
+
+        if (!response) {
+          throw new Error("No lyrics available for this track.");
+        }
+
+        const result = response.Body;
+
+        saveCachedLyrics(trackId, result);
+        setLyrics(result);
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") {
+          return;
+        }
+
+        console.error("Failed to fetch lyrics:", error);
+
+        setLyricsError(
+          error instanceof Error ? error.message : "Failed to fetch lyrics.",
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          setLyricsLoading(false);
+        }
+      }
+    };
+
+    void fetchLyrics();
+
+    return () => {
+      controller.abort();
+    };
+  }, [track?.id, spotify.state?.paused]);
+
   const isLiked = (trackId: string) => {
     return likedTracks.some((item) => item.id === trackId);
   };
@@ -161,6 +318,9 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
     <PlaybackContext.Provider
       value={{
         track,
+        lyrics,
+        lyricsLoading,
+        lyricsError,
         likedTracks,
         isLiked,
         toggleLike,

@@ -1,6 +1,23 @@
 import { cn } from "@/lib/utils";
+import { usePlayback } from "@/contexts/playbackContext";
+
+import { Lyrics } from "./lyrics";
 
 export function PlaybackSidebar() {
+  const { lyrics, lyricsLoading, lyricsError, spotify } = usePlayback();
+
+  if (lyricsLoading) {
+    return <p>Loading lyrics...</p>;
+  }
+
+  if (lyricsError) {
+    return <p>{lyricsError}</p>;
+  }
+
+  if (!lyrics) {
+    return <p>No lyrics available.</p>;
+  }
+
   return (
     <aside
       className={cn(
@@ -11,6 +28,12 @@ export function PlaybackSidebar() {
         "transition-[width,min-width,max-width,padding]",
         "w-[320px] min-w-[260px] max-w-[380px] p-4",
       )}
-    ></aside>
+    >
+      <Lyrics
+        lyrics={lyrics}
+        positionMs={spotify.state?.position ?? 0}
+        isPlaying={spotify.state?.paused === false}
+      />
+    </aside>
   );
 }

@@ -1,0 +1,331 @@
+import React, {
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+
+import { RefreshCw } from "lucide-react";
+
+import type { LyricsBody, LyricsLine } from "@/types/lyrics";
+
+import { Animate } from "@/utils/spicy-lyrics/utils/Lyrics/Animator/Lyrics/LyricsAnimator";
+import { TimeSetter } from "@/utils/spicy-lyrics/utils/Lyrics/Animator/Lyrics/LyricsSetter";
+import { LyricsObject } from "@/utils/spicy-lyrics/utils/Lyrics/runtime";
+import { $currentLyricsType } from "@/utils/spicy-lyrics/utils/stores";
+
+import "@/utils/spicy-lyrics/css/Lyrics/Mixed.css";
+import "@/assets/css/Lyrics.css";
+
+interface LyricsProps {
+  lyrics: LyricsBody;
+  positionMs: number;
+  isPlaying: boolean;
+}
+
+interface RenderedLine {
+  source: LyricsLine;
+  background: boolean;
+}
+
+interface LyricsRendererProps {
+  lines: RenderedLine[];
+  lineRefs: React.MutableRefObject<(HTMLDivElement | null)[]>;
+  wordRefs: React.MutableRefObject<(HTMLSpanElement | null)[][]>;
+}
+
+// This component only rerenders when the actual lyrics change.
+const LyricsRenderer = memo(function LyricsRenderer({
+  lines,
+  lineRefs,
+  wordRefs,
+}: LyricsRendererProps) {
+  useLayoutEffect(() => {
+    const rendered = lines.map(({ source, background }, lineIndex) => {
+      const element = lineRefs.current[lineIndex];
+
+      if (!element) return null;
+
+      const syllables = source.Syllables.map((syllable, wordIndex) => {
+        const wordElement = wordRefs.current[lineIndex]?.[wordIndex];
+
+        if (!wordElement) return null;
+
+        return {
+          HTMLElement: wordElement,
+          StartTime: syllable.StartTime * 1000,
+          EndTime: syllable.EndTime * 1000,
+          TotalTime: (syllable.EndTime - syllable.StartTime) * 1000,
+          ...(background ? { BGWord: true } : {}),
+        };
+      }).filter((word) => word !== null);
+
+      return {
+        HTMLElement: element,
+        StartTime: source.StartTime * 1000,
+        EndTime: source.EndTime * 1000,
+        TotalTime: (source.EndTime - source.StartTime) * 1000,
+        LeadEndTime: source.EndTime * 1000,
+        ...(background ? { BGLine: true } : {}),
+        Syllables: {
+          Lead: syllables,
+        },
+      };
+    });
+
+    LyricsObject.Types.Syllable.Lines = rendered.filter(
+      (line) => line !== null,
+    );
+
+    $currentLyricsType.set("Syllable");
+  }, [lines, lineRefs, wordRefs]);
+
+  return (
+    <div className="SpicyLyricsScrollContainer" data-lyrics-type="Syllable">
+      {lines.map(({ source, background }, lineIndex) => (
+        <div
+          key={`${lineIndex}-${background ? "background" : "lead"}`}
+          ref={(element) => {
+            lineRefs.current[lineIndex] = element;
+          }}
+          className={`line${background ? " bg-line" : ""}`}
+        >
+          {(() => {
+            const groups: {
+              key: number;
+              syllables: typeof source.Syllables;
+              grouped: boolean;
+            }[] = [];
+
+            let currentGroup: (typeof groups)[number] | null = null;
+
+            source.Syllables.forEach((syllable, index) => {
+              const previous = source.Syllables[index - 1];
+              const partOfWord =
+                syllable.IsPartOfWord || previous?.IsPartOfWord;
+
+              if (partOfWord) {
+                if (!currentGroup) {
+                  currentGroup = {
+                    key: index,
+                    syllables: [],
+                    grouped: true,
+                  };
+
+                  groups.push(currentGroup);
+                }
+
+                currentGroup.syllables.push(syllable);
+
+                if (!syllable.IsPartOfWord) {
+                  currentGroup = null;
+                }
+              } else {
+                currentGroup = null;
+
+                groups.push({
+                  key: index,
+                  syllables: [syllable],
+                  grouped: false,
+                });
+              }
+            });
+
+            return groups.map((group) => {
+              const words = group.syllables.map((syllable) => {
+                const wordIndex = source.Syllables.indexOf(syllable);
+
+                return (
+                  <span
+                    key={wordIndex}
+                    ref={(element) => {
+                      if (!wordRefs.current[lineIndex]) {
+                        wordRefs.current[lineIndex] = [];
+                      }
+
+                      wordRefs.current[lineIndex][wordIndex] = element;
+                    }}
+                    className={[
+                      "word",
+                      background ? "bg-word" : "",
+                      wordIndex === source.Syllables.length - 1
+                        ? "LastWordInLine"
+                        : syllable.IsPartOfWord
+                          ? "PartOfWord"
+                          : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                    style={
+                      {
+                        "--gradient-position": "-20%",
+                        "--text-shadow-opacity": "0%",
+                        "--text-shadow-blur-radius": "4px",
+                        scale: "0.95",
+                        transform:
+                          "translateY(calc(var(--DefaultLyricsSize) * 0.01))",
+                      } as React.CSSProperties
+                    }
+                  >
+                    {syllable.Text}
+                  </span>
+                );
+              });
+
+              return group.grouped ? (
+                <span className="word-group" key={group.key}>
+                  {words}
+                </span>
+              ) : (
+                <React.Fragment key={group.key}>{words}</React.Fragment>
+              );
+            });
+          })()}
+        </div>
+      ))}
+    </div>
+  );
+});
+
+export function Lyrics({ lyrics, positionMs, isPlaying }: LyricsProps) {
+  const [autoScroll, setAutoScroll] = useState(true);
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const lineRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const wordRefs = useRef<(HTMLSpanElement | null)[][]>([]);
+
+  const playbackClockRef = useRef({
+    position: positionMs,
+    timestamp: performance.now(),
+  });
+
+  const renderedLines = useMemo<RenderedLine[]>(() => {
+    return lyrics.Content.flatMap((content) => {
+      const result: RenderedLine[] = [
+        {
+          source: content.Lead,
+          background: false,
+        },
+      ];
+
+      for (const background of content.Background ?? []) {
+        result.push({
+          source: background,
+          background: true,
+        });
+      }
+
+      return result;
+    });
+  }, [lyrics]);
+
+  const activeLineIndex = renderedLines.findIndex(
+    ({ source, background }) =>
+      !background &&
+      positionMs >= source.StartTime * 1000 &&
+      positionMs <= source.EndTime * 1000,
+  );
+
+  // Reset the playback clock when Spotify reports a new position.
+  useLayoutEffect(() => {
+    playbackClockRef.current = {
+      position: positionMs,
+      timestamp: performance.now(),
+    };
+
+    TimeSetter(positionMs);
+
+    if (!isPlaying) {
+      Animate(positionMs);
+    }
+  }, [positionMs, isPlaying]);
+
+  // Animate independently of React rendering.
+  useEffect(() => {
+    if (!isPlaying) return;
+
+    let frameId = 0;
+
+    const animateFrame = () => {
+      const clock = playbackClockRef.current;
+
+      const position = clock.position + (performance.now() - clock.timestamp);
+
+      Animate(position);
+
+      frameId = requestAnimationFrame(animateFrame);
+    };
+
+    frameId = requestAnimationFrame(animateFrame);
+
+    return () => {
+      cancelAnimationFrame(frameId);
+    };
+  }, [isPlaying]);
+
+  // Scroll only when the active line changes.
+  useEffect(() => {
+    if (!autoScroll || activeLineIndex < 0) return;
+
+    lineRefs.current[activeLineIndex]?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  }, [activeLineIndex, autoScroll]);
+
+  const disableAutoScroll = () => {
+    setAutoScroll(false);
+  };
+
+  const syncLyrics = () => {
+    setAutoScroll(true);
+
+    if (activeLineIndex < 0) return;
+
+    lineRefs.current[activeLineIndex]?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  };
+
+  return (
+    <div
+      id="SpicyLyricsPage"
+      className="SpicyRenderer"
+      style={
+        {
+          "--DefaultLyricsSize": "clamp(1.85rem, 7cqw, 3.5rem)",
+        } as React.CSSProperties
+      }
+    >
+      <div className="LyricsContainer">
+        <div
+          ref={containerRef}
+          className="LyricsContent"
+          onWheel={disableAutoScroll}
+          onTouchStart={disableAutoScroll}
+          onPointerDown={disableAutoScroll}
+        >
+          <LyricsRenderer
+            lines={renderedLines}
+            lineRefs={lineRefs}
+            wordRefs={wordRefs}
+          />
+
+          {!autoScroll && (
+            <button
+              type="button"
+              onClick={syncLyrics}
+              className="lyrics-sync-button"
+            >
+              <RefreshCw size={14} />
+              Sync
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -26,6 +26,10 @@ const customElectronAPI = {
     getProfile: () => ipcRenderer.invoke("spotify:profile"),
     search: (query: string) => ipcRenderer.invoke("spotify:search", query),
   },
+
+  lyrics: {
+    fetch: (trackId: string) => ipcRenderer.invoke("lyrics:fetch", trackId),
+  },
 };
 
 // Use `contextBridge` APIs to expose Electron APIs to
