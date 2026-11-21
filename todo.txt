@@ -5,10 +5,6 @@ say remove from playlist if already on playlist on search item add to playlist m
 add context menu in playlist (other than liked songs) to remove from playlist and add/remove to/from liked songs
 (will fix issue if using context outside liked songs they appear when going to liked songs tab)
 
-
-
-
-Better playing indicator in playlists
 Better playing indicator in search
 
 next song card (small card bottom left over footer) (setting to turn it on/off default enabled)

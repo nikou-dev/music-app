@@ -540,17 +540,21 @@ export default function PlaylistPage({ setCurrentPage }: PlaylistPageType) {
         </div>
 
         {filteredTracks.map((track, index) => {
-          const isPlaying =
+          const isCurrentTrack =
             playingPlaylistId === openPlaylistId &&
-            spotify.state?.track_window.current_track.id === track.id &&
-            !spotify.state.paused;
+            spotify.state?.track_window.current_track.id === track.id;
+
+          const isPlaying = isCurrentTrack && !spotify.state?.paused;
 
           return (
             <ContextMenu key={track.id}>
               <ContextMenuTrigger asChild>
                 <div className="playlist-track-grid group items-center gap-3 rounded-md px-3 py-2 transition-colors hover:bg-white/[0.08]">
                   <button
-                    className="flex items-center justify-center text-xs text-white/50"
+                    className={cn(
+                      "flex items-center justify-center text-xs",
+                      isCurrentTrack ? "text-[#fa9fa2]" : "text-white/50",
+                    )}
                     onClick={() => togglePlay(track.id)}
                     aria-label={isPlaying ? "Pause track" : "Play track"}
                   >
@@ -584,7 +588,9 @@ export default function PlaylistPage({ setCurrentPage }: PlaylistPageType) {
                       <button
                         onClick={() => togglePlay(track.id)}
                         className={`block max-w-full truncate text-left text-xs font-medium transition-colors hover:underline ${
-                          isPlaying ? "text-[#fa9fa2]" : "text-white/90"
+                          isCurrentTrack || isPlaying
+                            ? "text-[#fa9fa2]"
+                            : "text-white/90"
                         }`}
                       >
                         {track.title}

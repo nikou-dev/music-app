@@ -30,6 +30,7 @@ interface LyricsProps {
 interface RenderedLine {
   source: LyricsLine;
   background: boolean;
+  oppositeAligned: boolean;
 }
 
 interface LyricsRendererProps {
@@ -88,15 +89,21 @@ const LyricsRenderer = memo(function LyricsRenderer({
 
   return (
     <div className="SpicyLyricsScrollContainer" data-lyrics-type="Syllable">
-      {lines.map(({ source, background }, lineIndex) => (
+      {lines.map(({ source, background, oppositeAligned }, lineIndex) => (
         <div
           key={`${lineIndex}-${background ? "background" : "lead"}`}
           ref={(element) => {
             lineRefs.current[lineIndex] = element;
           }}
           onClick={() => onSeek(source.StartTime * 1000)}
-          className={`line${background ? " bg-line" : ""}`}
-          style={{ cursor: "pointer" }}
+          className={[
+            "line",
+            background ? "bg-line" : "",
+            oppositeAligned ? "OppositeAligned" : "",
+          ]
+            .filter(Boolean)
+            .join(" ")}
+          style={{ cursor: "pointer", marginBottom: "0.75rem" }}
         >
           {(() => {
             const groups: {
@@ -208,19 +215,33 @@ export function Lyrics({ lyrics, positionMs, isPlaying, onSeek }: LyricsProps) {
   });
 
   const renderedLines = useMemo<RenderedLine[]>(() => {
+    if (lyrics?.Type !== "Syllable" || !lyrics.Content?.length) {
+      return [];
+    }
+
     return lyrics.Content.flatMap((content) => {
+      if (!content?.Lead?.Syllables?.length) {
+        return [];
+      }
+
+      const oppositeAligned = content.OppositeAligned ?? false;
+
       const result: RenderedLine[] = [
         {
           source: content.Lead,
           background: false,
+          oppositeAligned,
         },
       ];
 
       for (const background of content.Background ?? []) {
-        result.push({
-          source: background,
-          background: true,
-        });
+        if (background?.Syllables?.length) {
+          result.push({
+            source: background,
+            background: true,
+            oppositeAligned,
+          });
+        }
       }
 
       return result;
@@ -271,11 +292,25 @@ export function Lyrics({ lyrics, positionMs, isPlaying, onSeek }: LyricsProps) {
     };
   }, [isPlaying]);
 
-  // Scroll only when the active line changes.
+  // Scroll only when the active line changes and is outside the viewport.
   useEffect(() => {
     if (!autoScroll || activeLineIndex < 0) return;
 
-    lineRefs.current[activeLineIndex]?.scrollIntoView({
+    const container = containerRef.current;
+    const line = lineRefs.current[activeLineIndex];
+
+    if (!container || !line) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const lineRect = line.getBoundingClientRect();
+
+    const isVisible =
+      lineRect.top >= containerRect.top &&
+      lineRect.bottom <= containerRect.bottom;
+
+    if (isVisible) return;
+
+    line.scrollIntoView({
       behavior: "smooth",
       block: "center",
     });
@@ -296,20 +331,28 @@ export function Lyrics({ lyrics, positionMs, isPlaying, onSeek }: LyricsProps) {
     });
   };
 
+  if (renderedLines.length === 0) {
+    return (
+      <div className="flex h-full items-center justify-center text-muted-foreground">
+        No lyrics available.
+      </div>
+    );
+  }
+
   return (
     <div
       id="SpicyLyricsPage"
-      className="SpicyRenderer"
+      className="SpicyRenderer flex h-full min-h-0 flex-col overflow-hidden"
       style={
         {
           "--DefaultLyricsSize": "clamp(1.85rem, 7cqw, 3.5rem)",
         } as React.CSSProperties
       }
     >
-      <div className="LyricsContainer">
+      <div className="LyricsContainer flex min-h-0 flex-1 flex-col overflow-hidden">
         <div
           ref={containerRef}
-          className="LyricsContent"
+          className="LyricsContent relative h-full min-h-0 flex-1 overflow-y-auto overscroll-contain"
           onWheel={disableAutoScroll}
           onTouchStart={disableAutoScroll}
           onPointerDown={disableAutoScroll}
@@ -323,18 +366,18 @@ export function Lyrics({ lyrics, positionMs, isPlaying, onSeek }: LyricsProps) {
               syncLyrics();
             }}
           />
-
-          {!autoScroll && (
-            <Button
-              variant="secondary"
-              className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-xl lyrics-sync-button"
-              onClick={syncLyrics}
-            >
-              <RefreshCw size={14} />
-              Sync
-            </Button>
-          )}
         </div>
+
+        {!autoScroll && (
+          <Button
+            variant="secondary"
+            className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-xl lyrics-sync-button"
+            onClick={syncLyrics}
+          >
+            <RefreshCw size={14} />
+            Sync
+          </Button>
+        )}
       </div>
     </div>
   );
