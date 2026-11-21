@@ -18,11 +18,13 @@ import { $currentLyricsType } from "@/utils/spicy-lyrics/utils/stores";
 
 import "@/utils/spicy-lyrics/css/Lyrics/Mixed.css";
 import "@/assets/css/Lyrics.css";
+import { Button } from "../ui/button";
 
 interface LyricsProps {
   lyrics: LyricsBody;
   positionMs: number;
   isPlaying: boolean;
+  onSeek: (positionMs: number) => void;
 }
 
 interface RenderedLine {
@@ -34,6 +36,7 @@ interface LyricsRendererProps {
   lines: RenderedLine[];
   lineRefs: React.MutableRefObject<(HTMLDivElement | null)[]>;
   wordRefs: React.MutableRefObject<(HTMLSpanElement | null)[][]>;
+  onSeek: (positionMs: number) => void;
 }
 
 // This component only rerenders when the actual lyrics change.
@@ -41,6 +44,7 @@ const LyricsRenderer = memo(function LyricsRenderer({
   lines,
   lineRefs,
   wordRefs,
+  onSeek,
 }: LyricsRendererProps) {
   useLayoutEffect(() => {
     const rendered = lines.map(({ source, background }, lineIndex) => {
@@ -90,7 +94,9 @@ const LyricsRenderer = memo(function LyricsRenderer({
           ref={(element) => {
             lineRefs.current[lineIndex] = element;
           }}
+          onClick={() => onSeek(source.StartTime * 1000)}
           className={`line${background ? " bg-line" : ""}`}
+          style={{ cursor: "pointer" }}
         >
           {(() => {
             const groups: {
@@ -189,7 +195,7 @@ const LyricsRenderer = memo(function LyricsRenderer({
   );
 });
 
-export function Lyrics({ lyrics, positionMs, isPlaying }: LyricsProps) {
+export function Lyrics({ lyrics, positionMs, isPlaying, onSeek }: LyricsProps) {
   const [autoScroll, setAutoScroll] = useState(true);
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -312,17 +318,21 @@ export function Lyrics({ lyrics, positionMs, isPlaying }: LyricsProps) {
             lines={renderedLines}
             lineRefs={lineRefs}
             wordRefs={wordRefs}
+            onSeek={(ms: number) => {
+              onSeek(ms);
+              syncLyrics();
+            }}
           />
 
           {!autoScroll && (
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-xl lyrics-sync-button"
               onClick={syncLyrics}
-              className="lyrics-sync-button"
             >
               <RefreshCw size={14} />
               Sync
-            </button>
+            </Button>
           )}
         </div>
       </div>

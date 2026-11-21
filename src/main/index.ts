@@ -253,7 +253,6 @@ app.whenReady().then(async () => {
           return null;
         }
 
-        console.log("valid");
         return result;
       } catch (error) {
         console.error("Failed to fetch lyrics:", error);

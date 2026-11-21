@@ -20,12 +20,14 @@ export interface SyllableLead {
   Dot?: boolean;
   Paced?: boolean;
   WordLetters?: number;
-  AnimatorStore?: {
-    Scale: Spring;
-    YOffset: Spring;
-    Glow: Spring;
-    Opacity?: Spring;
-  };
+  AnimatorStore?:
+    | any
+    | {
+        Scale: Spring;
+        YOffset: Spring;
+        Glow: Spring;
+        Opacity?: Spring;
+      };
   FlameGroup?: {
     Letters: NonNullable<SyllableLead["Letters"]>;
     StartTime: number;

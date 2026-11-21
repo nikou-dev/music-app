@@ -33,6 +33,7 @@ export function PlaybackSidebar() {
         lyrics={lyrics}
         positionMs={spotify.state?.position ?? 0}
         isPlaying={spotify.state?.paused === false}
+        onSeek={spotify.seek}
       />
     </aside>
   );

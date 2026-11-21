@@ -1,4 +1,5 @@
-Unable to play songs through search
+lyrics card in playback sidebar instead of full view. credit button that shows context on hover that includes the spicylyrics credit for who uploaded it
+
 say remove from playlist if already on playlist on search item add to playlist menu
 
 add context menu in playlist (other than liked songs) to remove from playlist and add/remove to/from liked songs

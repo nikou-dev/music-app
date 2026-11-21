@@ -1,4 +1,8 @@
-import { $lyricsContainerExists, $minimalLyricsMode, $seekFadeCompensation } from "../stores.ts";
+import {
+  $lyricsContainerExists,
+  $minimalLyricsMode,
+  $seekFadeCompensation,
+} from "../stores.ts";
 import { $romanization } from "../uiState.ts";
 import Global from "../../components/Global/Global.ts";
 import { SpotifyPlayer } from "../../components/Global/SpotifyPlayer.ts";
@@ -60,7 +64,7 @@ export interface SyllableLead {
     HTMLElement: HTMLElement;
     StartTime: number;
     EndTime: number;
-    AnimatorStore?: LetterAnimatorStore;
+    AnimatorStore?: any;
   }>;
   BGWord?: boolean;
   Dot?: boolean;
@@ -135,8 +139,10 @@ export const LyricsObject = {
   },
 };
 
-export let CurrentLineLyricsObject = LyricsObject.Types.Syllable.Lines.length - 1;
-export let LINE_SYNCED_CurrentLineLyricsObject = LyricsObject.Types.Line.Lines.length - 1;
+export let CurrentLineLyricsObject =
+  LyricsObject.Types.Syllable.Lines.length - 1;
+export let LINE_SYNCED_CurrentLineLyricsObject =
+  LyricsObject.Types.Line.Lines.length - 1;
 
 export function SetWordArrayInAllLines() {
   LyricsObject.Types.Syllable.Lines.forEach((_, i) => {
@@ -157,10 +163,13 @@ export function SetWordArrayInCurentLine() {
 }
 
 export function SetWordArrayInCurentLine_LINE_SYNCED() {
-  LINE_SYNCED_CurrentLineLyricsObject = LyricsObject.Types.Line.Lines.length - 1;
+  LINE_SYNCED_CurrentLineLyricsObject =
+    LyricsObject.Types.Line.Lines.length - 1;
 
   if (LINE_SYNCED_CurrentLineLyricsObject >= 0) {
-    LyricsObject.Types.Line.Lines[LINE_SYNCED_CurrentLineLyricsObject].Syllables = {
+    LyricsObject.Types.Line.Lines[
+      LINE_SYNCED_CurrentLineLyricsObject
+    ].Syllables = {
       Lead: [],
     };
   }
@@ -322,7 +331,7 @@ export function addLinesEvListener() {
   LinesEvListenerMaid = new Maid();
 
   const el = PageContainer?.querySelector<HTMLElement>(
-    ".LyricsContainer .LyricsContent"
+    ".LyricsContainer .LyricsContent",
   );
   if (!el) return;
 
@@ -340,7 +349,7 @@ export function removeLinesEvListener() {
   LinesEvListenerExists = false;
 
   const el = PageContainer?.querySelector<HTMLElement>(
-    ".LyricsContainer .LyricsContent"
+    ".LyricsContainer .LyricsContent",
   );
   if (!el) return;
 
