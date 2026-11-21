@@ -25,6 +25,8 @@ declare global {
       };
       lyrics: {
         fetch: (trackId: string) => Promise<LyricsResponse | null>;
+        openLyricsWindow: () => Promise<void>;
+        closeLyricsWindow: () => Promise<void>;
       };
     };
   }

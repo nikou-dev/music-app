@@ -336,14 +336,7 @@ export function PlayerFooter({
           {Math.round(volume * 100)}%
         </span>
 
-        {/* <Button
-          variant="ghost"
-          size="icon"
-          className="size-8 rounded-sm text-white/70 hover:bg-white/10 hover:text-white"
-        >
-          <PictureInPicture2 className="size-[17px]" />
-        </Button> */}
-        <PictureInPicture lyrics={lyrics} />
+        <PictureInPicture />
 
         <Button
           variant="ghost"

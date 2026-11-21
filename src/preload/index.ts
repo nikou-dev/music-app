@@ -29,6 +29,8 @@ const customElectronAPI = {
 
   lyrics: {
     fetch: (trackId: string) => ipcRenderer.invoke("lyrics:fetch", trackId),
+    openLyricsWindow: () => ipcRenderer.invoke("lyrics-window:open"),
+    closeLyricsWindow: () => ipcRenderer.invoke("lyrics-window:close"),
   },
 };
 

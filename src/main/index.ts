@@ -29,6 +29,59 @@ let spotifyAccessTokenExpiresAt = 0;
 
 let spotifyServer: Server | null = null;
 
+let lyricsWindow: BrowserWindow | null = null;
+
+function createLyricsWindow(): void {
+  if (lyricsWindow && !lyricsWindow.isDestroyed()) {
+    lyricsWindow.show();
+    lyricsWindow.focus();
+    return;
+  }
+
+  lyricsWindow = new BrowserWindow({
+    width: 420,
+    height: 280,
+
+    frame: false,
+    transparent: true,
+    backgroundColor: "#00000000",
+
+    roundedCorners: true,
+
+    resizable: true,
+    alwaysOnTop: true,
+    hasShadow: true,
+
+    webPreferences: {
+      preload: join(__dirname, "../preload/index.js"),
+      sandbox: false,
+    },
+  });
+
+  lyricsWindow.setAlwaysOnTop(true, "floating");
+
+  lyricsWindow.on("ready-to-show", () => {
+    lyricsWindow?.show();
+  });
+
+  lyricsWindow.on("closed", () => {
+    lyricsWindow = null;
+  });
+
+  if (is.dev && process.env["ELECTRON_RENDERER_URL"]) {
+    const url = new URL(process.env["ELECTRON_RENDERER_URL"]);
+    url.searchParams.set("window", "lyrics");
+
+    lyricsWindow.loadURL(url.toString());
+  } else {
+    lyricsWindow.loadFile(join(__dirname, "../renderer/index.html"), {
+      query: {
+        window: "lyrics",
+      },
+    });
+  }
+}
+
 function createWindow(): void {
   // Create the browser window.
   const mainWindow = new BrowserWindow({
@@ -65,29 +118,21 @@ function createWindow(): void {
     mainWindow.webContents.send("window:unmaximize");
   });
 
-  // mainWindow.webContents.setWindowOpenHandler((details) => {
-  //   shell.openExternal(details.url);
-  //   return { action: "deny" };
-  // });
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    console.log("[Child window request]", url);
-
     if (url === "about:blank") {
       return {
         action: "allow",
         overrideBrowserWindowOptions: {
-          width: 400,
-          height: 400,
-          show: true,
           webPreferences: {
             sandbox: false,
-            contextIsolation: true,
             nodeIntegration: false,
+            contextIsolation: true,
           },
         },
       };
     }
 
+    shell.openExternal(url);
     return { action: "deny" };
   });
 
@@ -281,6 +326,14 @@ app.whenReady().then(async () => {
       }
     },
   );
+
+  ipcMain.handle("lyrics-window:open", () => {
+    createLyricsWindow();
+  });
+
+  ipcMain.handle("lyrics-window:close", () => {
+    lyricsWindow?.close();
+  });
 
   createWindow();
 

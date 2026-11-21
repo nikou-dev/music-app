@@ -90,6 +90,8 @@ export function SearchResult({ added, track, onAdd }: SearchResultType) {
     }
   };
 
+  console.log(playCooldown, spotify.isReady);
+
   return (
     <motion.div
       whileHover={{

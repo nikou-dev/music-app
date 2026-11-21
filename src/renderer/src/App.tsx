@@ -16,6 +16,8 @@ import PlaylistPage from "./pages/playlist";
 
 import { ContentProvider } from "./contexts/contentProvider";
 import SettingsPage from "./pages/settings";
+import { Lyrics } from "./components/main/lyrics";
+import { PictureInPictureWindow } from "./components/main/pictureInPicture";
 
 const testRecents = [
   {
@@ -117,7 +119,7 @@ export type PageType =
   | "settings";
 
 function AppContent(): JSX.Element {
-  const { track } = usePlayback();
+  const { track, lyrics, spotify } = usePlayback();
 
   const [currentPage, setCurrentPage] = useState<PageType>("home");
 
@@ -159,6 +161,13 @@ function AppContent(): JSX.Element {
 
     void restoreSession();
   }, []);
+
+  const isLyricsWindow =
+    new URLSearchParams(window.location.search).get("window") === "lyrics";
+
+  if (isLyricsWindow) {
+    return <PictureInPictureWindow lyrics={lyrics} />;
+  }
 
   return (
     <TooltipProvider>
