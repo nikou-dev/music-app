@@ -113,6 +113,7 @@ export type PageType =
   | "artist"
   | "playlist"
   | "album"
+  | "lyrics"
   | "settings";
 
 function AppContent(): JSX.Element {
@@ -195,7 +196,7 @@ function AppContent(): JSX.Element {
                 <SettingsPage />
               ) : null}
             </div>
-            <PlaybackSidebar />
+            <PlaybackSidebar setCurrentPage={setCurrentPage} />
           </div>
 
           <PlayerFooter />

@@ -6,15 +6,35 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
 import { usePlayback } from "@/contexts/playbackContext";
+
 import { Lyrics } from "./lyrics";
 
-export function PlaybackSidebar() {
+import type { PageType } from "@/App";
+
+interface PlaybackSidebarType {
+  setCurrentPage: (x: PageType) => void;
+}
+
+export function PlaybackSidebar({ setCurrentPage }: PlaybackSidebarType) {
   const { lyrics, lyricsLoading, lyricsError, spotify, track } = usePlayback();
 
-  const [isOpen, setIsOpen] = useState(false);
-  const [expandedLyrics, setExpandedLyrics] = useState(false);
+  const [isOpen, setIsOpen] = useState(
+    () => localStorage.getItem("lyricsIsOpen") !== "false",
+  );
+
+  const [expandedLyrics, setExpandedLyrics] = useState(
+    () => localStorage.getItem("expandedLyrics") === "true",
+  );
 
   const [lyricsSyncKey, setLyricsSyncKey] = useState(0);
+
+  useEffect(() => {
+    localStorage.setItem("lyricsIsOpen", String(isOpen));
+  }, [isOpen]);
+
+  useEffect(() => {
+    localStorage.setItem("expandedLyrics", String(expandedLyrics));
+  }, [expandedLyrics]);
 
   const toggleExpanded = () => {
     setExpandedLyrics((current) => !current);
@@ -29,6 +49,12 @@ export function PlaybackSidebar() {
     if (!expandedLyrics) return;
     updateSync();
   }, [expandedLyrics]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setExpandedLyrics(false);
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     updateSync();
@@ -67,8 +93,7 @@ export function PlaybackSidebar() {
               size="icon"
               className="size-9 rounded-full border border-white/20 bg-white/[0.06] text-white/90 hover:bg-white/15 hover:text-white"
               onClick={() => {
-                setExpandedLyrics(false);
-                setIsOpen(false);
+                setCurrentPage("lyrics");
               }}
               title="Collapse lyrics"
             >

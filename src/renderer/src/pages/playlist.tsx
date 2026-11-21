@@ -17,6 +17,9 @@ import {
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuTrigger,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
 } from "@/components/ui/context-menu";
 
 import {
@@ -32,6 +35,7 @@ import {
   ArrowDownWideNarrow,
   ArrowUpWideNarrow,
   HeartOff,
+  Heart,
   Trash,
 } from "lucide-react";
 
@@ -104,10 +108,31 @@ export default function PlaylistPage({ setCurrentPage }: PlaylistPageType) {
     toggleLike,
     setPlayingPlaylistId,
     playingPlaylistId,
+    isLiked,
   } = usePlayback();
-  const { openPlaylistId, playlists, deletePlaylist } = useContent();
+  const {
+    openPlaylistId,
+    playlists,
+    deletePlaylist,
+    removeTrackFromPlaylist,
+    addTrackToPlaylist,
+  } = useContent();
 
   const [playlist, setPlaylist] = useState<StoredPlaylist>();
+
+  const [playlistSearch, setPlaylistSearch] = useState("");
+
+  const filteredPlaylists = playlists.filter((playlist) =>
+    playlist.name.toLowerCase().includes(playlistSearch.toLowerCase()),
+  );
+
+  const handleAddToPlaylist = (playlistId: string, track: Track) => {
+    const success = addTrackToPlaylist(playlistId, track);
+
+    if (!success) {
+      console.error("Failed to add track to playlist.");
+    }
+  };
 
   const [tracks, setTracks] = useState<Track[]>([]);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -276,6 +301,14 @@ export default function PlaylistPage({ setCurrentPage }: PlaylistPageType) {
       console.error("Playlist playback error:", error);
     } finally {
       playbackLock.current = false;
+    }
+  };
+
+  const addToLikedSongs = (trackId: string) => {
+    const selectedTrack = tracks.find((item) => item.id === trackId);
+
+    if (selectedTrack && !isLiked(trackId)) {
+      toggleLike(selectedTrack);
     }
   };
 
@@ -625,14 +658,161 @@ export default function PlaylistPage({ setCurrentPage }: PlaylistPageType) {
                 </div>
               </ContextMenuTrigger>
 
-              {openPlaylistId === "liked-songs" && (
+              {openPlaylistId === "liked-songs" ? (
                 <ContextMenuContent className="w-52 rounded-xl border border-white/10 bg-[#181818]/95 p-1 text-white shadow-xl backdrop-blur-xl">
+                  <ContextMenuSub>
+                    <ContextMenuSubTrigger className="cursor-pointer gap-2 rounded-xl focus:bg-white/10 focus:text-white">
+                      <ListMusic className="size-4" />
+                      Add to playlist
+                    </ContextMenuSubTrigger>
+
+                    <ContextMenuSubContent
+                      align="start"
+                      sideOffset={6}
+                      avoidCollisions
+                      collisionPadding={12}
+                      className="z-[100] w-60 rounded-xl border border-white/10 bg-[#251c1c] p-2 text-white shadow-xl"
+                    >
+                      <div className="relative mb-2">
+                        <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-white/40" />
+
+                        <Input
+                          value={playlistSearch}
+                          onChange={(event) =>
+                            setPlaylistSearch(event.target.value)
+                          }
+                          onKeyDown={(event) => event.stopPropagation()}
+                          placeholder="Search playlists"
+                          className="h-9 rounded-xl border-white/10 bg-white/5 pl-8 text-sm text-white placeholder:text-white/40 focus-visible:ring-0"
+                        />
+                      </div>
+
+                      <div className="max-h-52 overflow-y-auto">
+                        {filteredPlaylists.length > 0 ? (
+                          filteredPlaylists.map((playlist) => (
+                            <ContextMenuItem
+                              key={playlist.id}
+                              onSelect={() => {
+                                handleAddToPlaylist(playlist.id, track);
+                                setPlaylistSearch("");
+                              }}
+                              className="cursor-pointer gap-2 rounded-xl focus:bg-white/10 focus:text-white"
+                            >
+                              <PlaylistCover
+                                playlistId={playlist.id}
+                                className="rounded-sm"
+                                size={35}
+                                tracks={playlist.tracks}
+                              />
+
+                              <span className="truncate">{playlist.name}</span>
+                            </ContextMenuItem>
+                          ))
+                        ) : (
+                          <p className="px-2 py-4 text-center text-xs text-white/40">
+                            No playlists found
+                          </p>
+                        )}
+                      </div>
+                    </ContextMenuSubContent>
+                  </ContextMenuSub>
                   <ContextMenuItem
                     onSelect={() => removeFromLikedSongs(track.id)}
-                    className="cursor-pointer rounded-lg text-red-400 focus:bg-red-500/10 focus:text-red-400"
+                    className="cursor-pointer rounded-xl text-red-400 focus:bg-red-500/10 focus:text-red-400 flex flex-row justify-center items-center gap-0.5"
                   >
                     <HeartOff className="mr-2 size-4" />
                     Remove from Liked Songs
+                  </ContextMenuItem>
+                </ContextMenuContent>
+              ) : (
+                <ContextMenuContent className="w-52 rounded-xl border border-white/10 bg-[#181818]/95 p-1 text-white shadow-xl backdrop-blur-xl">
+                  <ContextMenuSub>
+                    <ContextMenuSubTrigger className="cursor-pointer gap-2 rounded-xl focus:bg-white/10 focus:text-white">
+                      <ListMusic className="size-4" />
+                      Add to playlist
+                    </ContextMenuSubTrigger>
+
+                    <ContextMenuSubContent
+                      align="start"
+                      sideOffset={6}
+                      avoidCollisions
+                      collisionPadding={12}
+                      className="z-[100] w-60 rounded-xl border border-white/10 bg-[#251c1c] p-2 text-white shadow-xl"
+                    >
+                      <div className="relative mb-2">
+                        <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-white/40" />
+
+                        <Input
+                          value={playlistSearch}
+                          onChange={(event) =>
+                            setPlaylistSearch(event.target.value)
+                          }
+                          onKeyDown={(event) => event.stopPropagation()}
+                          placeholder="Search playlists"
+                          className="h-9 rounded-xl border-white/10 bg-white/5 pl-8 text-sm text-white placeholder:text-white/40 focus-visible:ring-0"
+                        />
+                      </div>
+
+                      <div className="max-h-52 overflow-y-auto">
+                        {filteredPlaylists.length > 0 ? (
+                          filteredPlaylists.map((playlist) => (
+                            <ContextMenuItem
+                              key={playlist.id}
+                              onSelect={() => {
+                                handleAddToPlaylist(playlist.id, track);
+                                setPlaylistSearch("");
+                              }}
+                              className="cursor-pointer gap-2 rounded-xl focus:bg-white/10 focus:text-white"
+                            >
+                              <PlaylistCover
+                                playlistId={playlist.id}
+                                className="rounded-sm"
+                                size={35}
+                                tracks={playlist.tracks}
+                              />
+
+                              <span className="truncate">{playlist.name}</span>
+                            </ContextMenuItem>
+                          ))
+                        ) : (
+                          <p className="px-2 py-4 text-center text-xs text-white/40">
+                            No playlists found
+                          </p>
+                        )}
+                      </div>
+                    </ContextMenuSubContent>
+                  </ContextMenuSub>
+                  <ContextMenuItem
+                    onSelect={() => {
+                      if (isLiked(track.id)) {
+                        removeFromLikedSongs(track.id);
+                      } else {
+                        addToLikedSongs(track.id);
+                      }
+                    }}
+                    className="cursor-pointer rounded-xl focus:bg-white/10 flex flex-row justify-start items-center gap-0.5"
+                  >
+                    {isLiked(track.id) ? (
+                      <>
+                        <HeartOff className="mr-2 size-4 line-clamp-1" />
+                        Remove from Liked Songs
+                      </>
+                    ) : (
+                      <>
+                        <Heart className="mr-2 size-4" />
+                        Add to Liked Songs
+                      </>
+                    )}
+                  </ContextMenuItem>
+
+                  <ContextMenuItem
+                    onSelect={() =>
+                      removeTrackFromPlaylist(openPlaylistId!, track.id)
+                    }
+                    className="cursor-pointer rounded-xl text-red-400 focus:bg-red-500/10 focus:text-red-400 flex flex-row justify-start items-center gap-0.5"
+                  >
+                    <Trash className="mr-2 size-4" />
+                    Remove from Playlist
                   </ContextMenuItem>
                 </ContextMenuContent>
               )}
