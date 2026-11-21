@@ -65,8 +65,29 @@ function createWindow(): void {
     mainWindow.webContents.send("window:unmaximize");
   });
 
-  mainWindow.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url);
+  // mainWindow.webContents.setWindowOpenHandler((details) => {
+  //   shell.openExternal(details.url);
+  //   return { action: "deny" };
+  // });
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    console.log("[Child window request]", url);
+
+    if (url === "about:blank") {
+      return {
+        action: "allow",
+        overrideBrowserWindowOptions: {
+          width: 400,
+          height: 400,
+          show: true,
+          webPreferences: {
+            sandbox: false,
+            contextIsolation: true,
+            nodeIntegration: false,
+          },
+        },
+      };
+    }
+
     return { action: "deny" };
   });
 

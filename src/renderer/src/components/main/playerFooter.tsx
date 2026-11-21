@@ -26,6 +26,8 @@ import { getCoverColor } from "@/lib/cover-color";
 
 import type { PageType } from "@/App";
 
+import { PictureInPicture } from "@/components/main/pictureInPicture";
+
 interface PlayerFooterProps {
   setCurrentPage: (x: PageType) => void;
   onNext?: () => void;
@@ -44,7 +46,7 @@ export function PlayerFooter({
   onNext,
   onPrevious,
 }: PlayerFooterProps) {
-  const { track, isLiked, toggleLike, spotify } = usePlayback();
+  const { track, isLiked, toggleLike, spotify, lyrics } = usePlayback();
 
   const liked = track ? isLiked(track.id) : false;
 
@@ -334,13 +336,14 @@ export function PlayerFooter({
           {Math.round(volume * 100)}%
         </span>
 
-        <Button
+        {/* <Button
           variant="ghost"
           size="icon"
           className="size-8 rounded-sm text-white/70 hover:bg-white/10 hover:text-white"
         >
           <PictureInPicture2 className="size-[17px]" />
-        </Button>
+        </Button> */}
+        <PictureInPicture lyrics={lyrics} />
 
         <Button
           variant="ghost"
