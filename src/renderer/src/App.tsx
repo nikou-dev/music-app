@@ -199,7 +199,7 @@ function AppContent(): JSX.Element {
             <PlaybackSidebar setCurrentPage={setCurrentPage} />
           </div>
 
-          <PlayerFooter />
+          <PlayerFooter setCurrentPage={setCurrentPage} />
         </div>
       </div>
 

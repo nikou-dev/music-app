@@ -24,7 +24,10 @@ import { usePlayback } from "@/contexts/playbackContext";
 
 import { getCoverColor } from "@/lib/cover-color";
 
+import type { PageType } from "@/App";
+
 interface PlayerFooterProps {
+  setCurrentPage: (x: PageType) => void;
   onNext?: () => void;
   onPrevious?: () => void;
 }
@@ -36,7 +39,11 @@ function formatTime(seconds: number): string {
   return `${minutes}:${remaining.toString().padStart(2, "0")}`;
 }
 
-export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
+export function PlayerFooter({
+  setCurrentPage,
+  onNext,
+  onPrevious,
+}: PlayerFooterProps) {
   const { track, isLiked, toggleLike, spotify } = usePlayback();
 
   const liked = track ? isLiked(track.id) : false;
@@ -289,6 +296,7 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
           variant="ghost"
           size="icon"
           className="size-8 rounded-sm text-white/70 hover:bg-white/10 hover:text-white"
+          onClick={() => setCurrentPage("lyrics")}
         >
           <Mic2 className="size-[18px]" />
         </Button>
