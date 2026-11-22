@@ -7,6 +7,7 @@ import React, {
   useState,
 } from "react";
 
+import { Button } from "@/components/ui/button";
 import { RefreshCw } from "lucide-react";
 
 import type { LyricsBody, LyricsLine } from "@/types/lyrics";
@@ -18,7 +19,6 @@ import { $currentLyricsType } from "@/utils/spicy-lyrics/utils/stores";
 
 import "@/utils/spicy-lyrics/css/Lyrics/Mixed.css";
 import "@/assets/css/Lyrics.css";
-import { Button } from "../ui/button";
 
 interface LyricsProps {
   lyrics: LyricsBody;

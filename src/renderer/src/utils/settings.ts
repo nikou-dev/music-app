@@ -2,12 +2,14 @@ export interface AppSettings {
   nextSongCard: {
     enabled: boolean;
   };
+  crossfadeDuration: number;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
   nextSongCard: {
     enabled: true,
   },
+  crossfadeDuration: 0,
 };
 
 const SETTINGS_KEY = "app-settings";
