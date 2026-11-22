@@ -197,6 +197,29 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
     localStorage.setItem("liked_tracks", JSON.stringify(likedTracks));
   }, [likedTracks]);
 
+  // Sync liked tracks between application windows.
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key !== "liked_tracks" || !event.newValue) return;
+
+      try {
+        const stored: unknown = JSON.parse(event.newValue);
+
+        if (!Array.isArray(stored)) return;
+
+        setLikedTracks(stored);
+      } catch (error) {
+        console.error("Failed to sync liked tracks:", error);
+      }
+    };
+
+    window.addEventListener("storage", handleStorage);
+
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, []);
+
   // Persist settings.
   useEffect(() => {
     saveSettings(settings);

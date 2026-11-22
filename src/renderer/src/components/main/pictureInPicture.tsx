@@ -1,5 +1,3 @@
-import { useEffect, useState } from "react";
-
 import {
   X,
   Heart,
@@ -16,10 +14,8 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 
 import { usePlayback } from "@/contexts/playbackContext";
-import { getCoverColor } from "@/lib/cover-color";
 
 import { Lyrics } from "@/components/main/lyrics";
-import type { LyricsBody } from "@/types/lyrics";
 
 function formatTime(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
@@ -57,32 +53,11 @@ export function PictureInPictureWindow() {
   const { state, isReady, pause, resume, previousTrack, nextTrack, seek } =
     spotify;
 
-  const [coverColor, setCoverColor] = useState("#241112");
-
   const paused = state?.paused ?? true;
   const position = (state?.position ?? 0) / 1000;
   const duration = (state?.duration ?? 0) / 1000;
 
   const liked = track ? isLiked(track.id) : false;
-
-  useEffect(() => {
-    if (!track?.cover) {
-      setCoverColor("#241112");
-      return;
-    }
-
-    let active = true;
-
-    getCoverColor(track.cover).then((color) => {
-      if (active) {
-        setCoverColor(color);
-      }
-    });
-
-    return () => {
-      active = false;
-    };
-  }, [track?.cover]);
 
   const handleClose = () => {
     void window.electronAPI.lyrics.closeLyricsWindow();
@@ -103,13 +78,13 @@ export function PictureInPictureWindow() {
   };
 
   return (
-    <div className="group relative flex h-screen w-screen flex-col overflow-hidden text-white">
+    <div className="group relative flex h-screen w-screen flex-col overflow-hidden text-white [app-region:drag]">
       {/* Close button */}
       <Button
         variant="ghost"
         size="icon"
-        onClick={() => window.electronAPI.lyrics.closeLyricsWindow()}
-        className="absolute right-3 top-3 z-30 opacity-0 transition-opacity duration-200 group-hover:opacity-100 rounded-full"
+        onClick={handleClose}
+        className="absolute right-3 top-3 z-30 rounded-full opacity-0 transition-opacity duration-200 group-hover:opacity-100 hover:bg-white/10 [app-region:no-drag]"
       >
         <X className="h-4 w-4" />
       </Button>
@@ -118,7 +93,7 @@ export function PictureInPictureWindow() {
       <div className="relative z-10 flex min-h-0 flex-1 items-start overflow-y-auto overflow-x-hidden px-5 pt-8">
         <div className="w-full h-full origin-top transition-transform duration-300 ease-in-out group-hover:scale-100">
           {lyrics ? (
-            <div className="h-full max-h-full w-full overflow-hidden">
+            <div className="h-full max-h-full w-full overflow-hidden [app-region:no-drag]">
               <Lyrics
                 lyrics={lyrics}
                 positionMs={state?.position ?? 0}
@@ -137,7 +112,7 @@ export function PictureInPictureWindow() {
       </div>
 
       {/* Bottom player */}
-      <div className="relative z-20 mt-auto shrink-0 px-5 pb-3">
+      <div className="relative z-20 mt-auto shrink-0 px-5 pb-3 [app-region:no-drag]">
         {/* Track information */}
         <div className="mb-2 min-w-0 origin-bottom scale-[0.92] translate-y-1 transition-all duration-300 ease-in-out group-hover:scale-100 group-hover:translate-y-0">
           <p className="truncate text-sm font-semibold">
@@ -174,8 +149,7 @@ export function PictureInPictureWindow() {
             className="size-8 shrink-0 rounded-full text-white/70 hover:bg-white/10 hover:text-white"
             disabled={!track}
             onClick={() => {
-              console.log("like", track);
-              if (track) toggleLike(track as any);
+              if (track) toggleLike(track);
             }}
             aria-label={liked ? "Unlike track" : "Like track"}
           >
