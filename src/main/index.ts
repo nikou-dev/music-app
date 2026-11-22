@@ -45,6 +45,7 @@ function createLyricsWindow(): void {
     frame: false,
     transparent: true,
     backgroundColor: "#00000000",
+    titleBarStyle: "hidden",
 
     roundedCorners: true,
 
@@ -66,6 +67,14 @@ function createLyricsWindow(): void {
 
   lyricsWindow.on("closed", () => {
     lyricsWindow = null;
+
+    BrowserWindow.getAllWindows()
+      .find(
+        (window) =>
+          !window.isDestroyed() &&
+          window.webContents.getURL().includes("window=") === false,
+      )
+      ?.webContents.send("playback:refresh");
   });
 
   if (is.dev && process.env["ELECTRON_RENDERER_URL"]) {
@@ -332,7 +341,8 @@ app.whenReady().then(async () => {
   });
 
   ipcMain.handle("lyrics-window:close", () => {
-    lyricsWindow?.close();
+    if (!lyricsWindow || lyricsWindow.isDestroyed()) return;
+    lyricsWindow.close();
   });
 
   createWindow();

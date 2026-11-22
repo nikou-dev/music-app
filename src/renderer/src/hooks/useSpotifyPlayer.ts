@@ -5,6 +5,7 @@ type PlayerStatus = "initializing" | "ready" | "not_ready" | "error";
 interface SavedPlayback {
   trackId: string;
   position: number;
+  wasPlaying: boolean;
 }
 
 interface UseSpotifyPlayerReturn {
@@ -21,6 +22,7 @@ interface UseSpotifyPlayerReturn {
   volume: number;
   setVolume: (volume: number) => Promise<void>;
   state: SpotifyPlaybackState | null;
+  refreshPlayback: () => Promise<void>;
 }
 
 const SDK_URL = "https://sdk.scdn.co/spotify-player.js";
@@ -96,6 +98,7 @@ export function useSpotifyPlayer(): UseSpotifyPlayerReturn {
     const savedPlayback: SavedPlayback = {
       trackId: currentTrack.id,
       position: state.position,
+      wasPlaying: !state.paused,
     };
 
     localStorage.setItem("playback-state", JSON.stringify(savedPlayback));
@@ -143,8 +146,14 @@ export function useSpotifyPlayer(): UseSpotifyPlayerReturn {
   useEffect(() => {
     let cancelled = false;
 
-    async function restorePlayback(player: any) {
-      if (restoredPlaybackRef.current) return;
+    async function restorePlayback(
+      player: SpotifyPlayer,
+      force = false,
+      restorePlayingState = false,
+    ) {
+      if (restoringPlaybackRef.current) return;
+      if (restoredPlaybackRef.current && !force) return;
+
       restoredPlaybackRef.current = true;
 
       const stored = localStorage.getItem("playback-state");
@@ -185,18 +194,20 @@ export function useSpotifyPlayer(): UseSpotifyPlayerReturn {
         }
 
         // Ensure the restored track is paused.
-        for (let attempt = 0; attempt < 3; attempt++) {
-          await player.pause();
+        if (!restorePlayingState || !savedPlayback.wasPlaying) {
+          for (let attempt = 0; attempt < 3; attempt++) {
+            await player.pause();
 
-          await new Promise((resolve) => setTimeout(resolve, 200));
+            await new Promise((resolve) => setTimeout(resolve, 200));
 
-          playbackState = await player.getCurrentState();
+            playbackState = await player.getCurrentState();
 
-          if (playbackState?.paused) break;
+            if (playbackState?.paused) break;
+          }
         }
 
-        if (!playbackState?.paused) {
-          throw new Error("Failed to pause restored playback.");
+        if (playbackState) {
+          setState(playbackState);
         }
 
         setState(playbackState);
@@ -206,6 +217,13 @@ export function useSpotifyPlayer(): UseSpotifyPlayerReturn {
         restoringPlaybackRef.current = false;
       }
     }
+
+    const removeRefreshListener = window.electronAPI.playback.onRefresh(() => {
+      const currentPlayer = playerRef.current;
+      if (!currentPlayer) return;
+
+      void restorePlayback(currentPlayer, true, true);
+    });
 
     async function initialize() {
       try {
@@ -241,8 +259,17 @@ export function useSpotifyPlayer(): UseSpotifyPlayerReturn {
           setDeviceId(device_id);
           setStatus("ready");
 
-          await restorePlayback(player);
-          await player.pause();
+          const isLyricsWindow =
+            new URLSearchParams(window.location.search).get("window") ===
+            "lyrics";
+
+          if (isLyricsWindow) {
+            // PiP initialization: preserve the previous playback state.
+            await restorePlayback(player, true, true);
+          } else {
+            // Main app initialization: restore paused.
+            await restorePlayback(player, false, false);
+          }
 
           setVolume(volume);
         });
@@ -292,6 +319,8 @@ export function useSpotifyPlayer(): UseSpotifyPlayerReturn {
 
     return () => {
       cancelled = true;
+      removeRefreshListener();
+
       deviceIdRef.current = null;
       playerRef.current?.disconnect();
       playerRef.current = null;
@@ -300,6 +329,14 @@ export function useSpotifyPlayer(): UseSpotifyPlayerReturn {
 
   const playTrack = useCallback(
     async (trackId: string, positionMs?: number) => {
+      const isLyricsWindow =
+        new URLSearchParams(window.location.search).get("window") === "lyrics";
+
+      if (!isLyricsWindow) {
+        await window.electronAPI.lyrics.closeLyricsWindow();
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+
       const currentDeviceId = deviceIdRef.current;
 
       if (!currentDeviceId) {
@@ -375,6 +412,31 @@ export function useSpotifyPlayer(): UseSpotifyPlayerReturn {
     await playerRef.current.setVolume(nextVolume);
   }, []);
 
+  const refreshPlayback = useCallback(async () => {
+    console.log("refresh playback (hook)");
+
+    const player = playerRef.current;
+
+    if (!player || status !== "ready") return;
+
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        const playbackState = await player.getCurrentState();
+
+        if (playbackState) {
+          setState(playbackState);
+          return;
+        }
+      } catch (error) {
+        console.error("Failed to refresh Spotify playback:", error);
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    }
+
+    console.warn("Spotify playback state could not be refreshed.");
+  }, [status]);
+
   return {
     status,
     deviceId,
@@ -389,5 +451,6 @@ export function useSpotifyPlayer(): UseSpotifyPlayerReturn {
     volume,
     setVolume,
     state,
+    refreshPlayback,
   };
 }

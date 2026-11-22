@@ -32,6 +32,18 @@ const customElectronAPI = {
     openLyricsWindow: () => ipcRenderer.invoke("lyrics-window:open"),
     closeLyricsWindow: () => ipcRenderer.invoke("lyrics-window:close"),
   },
+
+  playback: {
+    onRefresh: (callback: () => void) => {
+      const listener = () => callback();
+
+      ipcRenderer.on("playback:refresh", listener);
+
+      return () => {
+        ipcRenderer.removeListener("playback:refresh", listener);
+      };
+    },
+  },
 };
 
 // Use `contextBridge` APIs to expose Electron APIs to

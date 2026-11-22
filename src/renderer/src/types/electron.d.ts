@@ -28,6 +28,9 @@ declare global {
         openLyricsWindow: () => Promise<void>;
         closeLyricsWindow: () => Promise<void>;
       };
+      playback: {
+        onRefresh: (callback: () => void) => () => void;
+      };
     };
   }
 

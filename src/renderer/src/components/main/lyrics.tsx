@@ -355,7 +355,6 @@ export function Lyrics({ lyrics, positionMs, isPlaying, onSeek }: LyricsProps) {
           className="LyricsContent relative h-full min-h-0 flex-1 overflow-y-auto overscroll-contain"
           onWheel={disableAutoScroll}
           onTouchStart={disableAutoScroll}
-          onPointerDown={disableAutoScroll}
         >
           <LyricsRenderer
             lines={renderedLines}

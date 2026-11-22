@@ -166,7 +166,17 @@ function AppContent(): JSX.Element {
     new URLSearchParams(window.location.search).get("window") === "lyrics";
 
   if (isLyricsWindow) {
-    return <PictureInPictureWindow lyrics={lyrics} />;
+    return (
+      <div className="relative flex h-screen w-full flex-col items-center justify-start overflow-hidden">
+        <AnimatedBackground
+          imageSrc={
+            track?.cover ??
+            "https://i.scdn.co/image/ab67616d0000b273c435ae51e1d314f3ecea02a0"
+          }
+        />
+        <PictureInPictureWindow />
+      </div>
+    );
   }
 
   return (

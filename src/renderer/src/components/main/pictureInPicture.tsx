@@ -21,10 +21,6 @@ import { getCoverColor } from "@/lib/cover-color";
 import { Lyrics } from "@/components/main/lyrics";
 import type { LyricsBody } from "@/types/lyrics";
 
-interface PictureInPictureProps {
-  lyrics?: LyricsBody | null;
-}
-
 function formatTime(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
   const remaining = Math.floor(seconds % 60);
@@ -55,8 +51,8 @@ export function PictureInPicture() {
 /**
  * Content rendered inside the separate Electron lyrics window.
  */
-export function PictureInPictureWindow({ lyrics }: PictureInPictureProps) {
-  const { track, spotify, isLiked, toggleLike } = usePlayback();
+export function PictureInPictureWindow() {
+  const { track, spotify, isLiked, toggleLike, lyrics } = usePlayback();
 
   const { state, isReady, pause, resume, previousTrack, nextTrack, seek } =
     spotify;
@@ -107,95 +103,71 @@ export function PictureInPictureWindow({ lyrics }: PictureInPictureProps) {
   };
 
   return (
-    <div className="group relative flex h-screen w-screen flex-col overflow-hidden bg-[#151515] text-white">
-      {/* Artwork background */}
-      <div
-        className="absolute inset-0 scale-110 bg-cover bg-center opacity-70 blur-2xl"
-        style={{
-          backgroundImage: track?.cover ? `url("${track.cover}")` : undefined,
-        }}
-      />
-
-      {/* Dynamic colour overlay */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background: `linear-gradient(
-            145deg,
-            ${coverColor}cc 0%,
-            #151515a8 55%,
-            #080808ed 100%
-          )`,
-        }}
-      />
-
-      {/* Additional dark overlay */}
-      <div className="absolute inset-0 bg-black/25" />
-
+    <div className="group relative flex h-screen w-screen flex-col overflow-hidden text-white">
       {/* Close button */}
       <Button
         variant="ghost"
         size="icon"
-        onClick={handleClose}
-        className="absolute right-3 top-3 z-30 size-8 rounded-full bg-black/15 text-white/70 opacity-0 transition-opacity hover:bg-black/30 hover:text-white group-hover:opacity-100"
-        aria-label="Close Picture-in-Picture"
+        onClick={() => window.electronAPI.lyrics.closeLyricsWindow()}
+        className="absolute right-3 top-3 z-30 opacity-0 transition-opacity duration-200 group-hover:opacity-100 rounded-full"
       >
-        <X className="size-4" />
+        <X className="h-4 w-4" />
       </Button>
 
       {/* Lyrics */}
-      <div className="relative z-10 flex min-h-0 flex-1 items-center overflow-hidden px-5 pt-8">
-        {lyrics ? (
-          <div className="h-full max-h-full w-full overflow-hidden">
-            <Lyrics
-              lyrics={lyrics}
-              positionMs={state?.position ?? 0}
-              isPlaying={!paused}
-              onSeek={(positionMs) => {
-                void seek(positionMs).catch(console.error);
-              }}
-            />
-          </div>
-        ) : (
-          <div className="flex w-full items-center justify-center text-sm text-white/40">
-            No lyrics available
-          </div>
-        )}
+      <div className="relative z-10 flex min-h-0 flex-1 items-start overflow-y-auto overflow-x-hidden px-5 pt-8">
+        <div className="w-full h-full origin-top transition-transform duration-300 ease-in-out group-hover:scale-100">
+          {lyrics ? (
+            <div className="h-full max-h-full w-full overflow-hidden">
+              <Lyrics
+                lyrics={lyrics}
+                positionMs={state?.position ?? 0}
+                isPlaying={!paused}
+                onSeek={(positionMs) => {
+                  void seek(positionMs).catch(console.error);
+                }}
+              />
+            </div>
+          ) : (
+            <div className="flex w-full items-center justify-center text-sm text-white/40">
+              No lyrics available
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Bottom player */}
-      <div className="relative z-20 shrink-0 px-5 pb-4">
+      <div className="relative z-20 mt-auto shrink-0 px-5 pb-3">
         {/* Track information */}
-        <div className="mb-3 min-w-0">
-          <p className="truncate text-sm font-bold">
-            {track?.title ?? "No track selected"}
+        <div className="mb-2 min-w-0 origin-bottom scale-[0.92] translate-y-1 transition-all duration-300 ease-in-out group-hover:scale-100 group-hover:translate-y-0">
+          <p className="truncate text-sm font-semibold">
+            {track?.title ?? "Not playing"}
           </p>
-
-          <p className="truncate text-xs text-white/70">
-            {track?.artist ?? "Unknown artist"}
+          <p className="truncate text-xs text-white/60">
+            {track?.artist ?? ""}
           </p>
         </div>
 
         {/* Progress */}
-        <div className="flex items-center gap-2">
-          <Slider
-            value={[position]}
-            min={0}
-            max={duration || 1}
-            step={1}
-            onValueChange={handleSeek}
-            disabled={!isReady || duration === 0}
-            className="w-full cursor-pointer [&>span:first-child]:!bg-white/30 [&>span:first-child>span]:!bg-white"
-          />
-        </div>
+        <div className="origin-bottom scale-[0.92] translate-y-1 transition-all duration-300 ease-in-out group-hover:scale-100 group-hover:translate-y-0">
+          <div className="flex items-center gap-2">
+            <Slider
+              value={[position]}
+              max={duration || 100}
+              step={1}
+              onValueChange={handleSeek}
+              className="flex-1"
+            />
+          </div>
 
-        <div className="mt-1 flex justify-between text-[10px] tabular-nums text-white/65">
-          <span>{formatTime(position)}</span>
-          <span>{formatTime(duration)}</span>
+          <div className="mt-1 flex justify-between text-[10px] text-white/50">
+            <span>{formatTime(position)}</span>
+            <span>{formatTime(duration)}</span>
+          </div>
         </div>
 
         {/* Controls */}
-        <div className="flex h-9 items-center justify-between gap-2 overflow-hidden opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+        <div className="flex h-0 items-center justify-between gap-2 overflow-hidden opacity-0 translate-y-2 transition-[height,opacity,transform] duration-300 ease-in-out group-hover:mt-2 group-hover:h-9 group-hover:translate-y-0 group-hover:opacity-100">
           <Button
             variant="ghost"
             size="icon"
