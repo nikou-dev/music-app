@@ -12,7 +12,6 @@ import {
   Volume2,
   Volume1,
   Volume,
-  PictureInPicture2,
   Expand,
   VolumeOff,
 } from "lucide-react";
@@ -46,8 +45,16 @@ export function PlayerFooter({
   onNext,
   onPrevious,
 }: PlayerFooterProps) {
-  const { track, isLiked, toggleLike, spotify, nextInQueue, previousInQueue } =
-    usePlayback();
+  const {
+    track,
+    isLiked,
+    toggleLike,
+    spotify,
+    nextInQueue,
+    previousInQueue,
+    shuffleEnabled,
+    setShuffleEnabled,
+  } = usePlayback();
 
   const liked = track ? isLiked(track.id) : false;
 
@@ -214,8 +221,12 @@ export function PlayerFooter({
             variant="ghost"
             size="icon"
             className="size-7 rounded-sm text-white/60 hover:bg-white/10 hover:text-white"
+            onClick={() => setShuffleEnabled(!shuffleEnabled)}
           >
-            <Shuffle className="size-[17px]" />
+            <Shuffle
+              className="size-[17px]"
+              color={shuffleEnabled ? "#22C55E" : "#fff"}
+            />
           </Button>
 
           <Button
@@ -255,9 +266,9 @@ export function PlayerFooter({
           <Button
             variant="ghost"
             size="icon"
-            className="size-7 rounded-sm text-white/60 hover:bg-white/10 hover:text-white"
+            className="size-7 rounded-sm hover:bg-white/10 hover:text-white"
           >
-            <Repeat className="size-[17px]" />
+            <Repeat className="size-[17px]" color={"#fff"} />
           </Button>
         </div>
 

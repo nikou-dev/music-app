@@ -90,6 +90,9 @@ interface PlaybackContextType {
   removeFromQueue: (index: number) => void;
   clearQueue: () => void;
   shuffleQueue: () => void;
+
+  shuffleEnabled: boolean;
+  setShuffleEnabled: (enabled: boolean) => void;
 }
 
 const PlaybackContext = createContext<PlaybackContextType | null>(null);
@@ -215,6 +218,12 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
     paused: true,
   });
 
+  const [shuffleEnabled, setShuffleEnabled] = useState(false);
+
+  const shuffleOrderRef = useRef<number[]>([]);
+  const shufflePositionRef = useRef(0);
+  const shuffleHistoryRef = useRef<number[]>([]);
+
   const [queueState, setQueueState] =
     useState<PlaybackQueueState>(getSavedQueue);
 
@@ -259,6 +268,24 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
     }
   });
 
+  const generateShuffleOrder = useCallback(
+    (length: number, currentIndex: number) => {
+      const order = Array.from({ length }, (_, index) => index).filter(
+        (index) => index !== currentIndex,
+      );
+
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+
+      shuffleOrderRef.current = [currentIndex, ...order];
+      shufflePositionRef.current = 0;
+      shuffleHistoryRef.current = [];
+    },
+    [],
+  );
   useEffect(() => {
     const savedQueue: SavedQueue = {
       tracks: queueState.tracks,
@@ -377,10 +404,30 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
   }, [spotify.state, queueState.tracks, queueState.index]);
 
   const nextInQueue = useCallback(async () => {
-    if (queueState.tracks.length === 0) return;
+    const { tracks, index } = queueState;
 
-    const nextIndex = (queueState.index + 1) % queueState.tracks.length;
-    const nextTrack = queueState.tracks[nextIndex];
+    if (tracks.length === 0) return;
+
+    let nextIndex: number;
+
+    if (shuffleEnabled && tracks.length > 1) {
+      if (shuffleOrderRef.current.length !== tracks.length) {
+        generateShuffleOrder(tracks.length, index);
+      }
+
+      if (shufflePositionRef.current >= shuffleOrderRef.current.length - 1) {
+        generateShuffleOrder(tracks.length, index);
+      }
+
+      shuffleHistoryRef.current.push(index);
+      shufflePositionRef.current++;
+
+      nextIndex = shuffleOrderRef.current[shufflePositionRef.current];
+    } else {
+      nextIndex = (index + 1) % tracks.length;
+    }
+
+    const nextTrack = tracks[nextIndex];
 
     completedIndexRef.current = -1;
     pendingTrackIdRef.current = nextTrack.id;
@@ -391,16 +438,30 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
     }));
 
     await spotify.playTrack(nextTrack.id);
-  }, [queueState, spotify]);
+  }, [queueState, shuffleEnabled, spotify, generateShuffleOrder]);
 
   const previousInQueue = useCallback(async () => {
-    if (queueState.tracks.length === 0) return;
+    const { tracks, index } = queueState;
 
-    const previousIndex =
-      (queueState.index - 1 + queueState.tracks.length) %
-      queueState.tracks.length;
+    if (tracks.length === 0) return;
 
-    const previousTrack = queueState.tracks[previousIndex];
+    let previousIndex: number;
+
+    if (shuffleEnabled && shuffleHistoryRef.current.length > 0) {
+      previousIndex = shuffleHistoryRef.current.pop()!;
+
+      const position = shuffleOrderRef.current.indexOf(previousIndex);
+
+      if (position !== -1) {
+        shufflePositionRef.current = position;
+      }
+    } else if (shuffleEnabled && tracks.length > 1) {
+      return;
+    } else {
+      previousIndex = (index - 1 + tracks.length) % tracks.length;
+    }
+
+    const previousTrack = tracks[previousIndex];
 
     completedIndexRef.current = -1;
     pendingTrackIdRef.current = previousTrack.id;
@@ -411,7 +472,7 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
     }));
 
     await spotify.playTrack(previousTrack.id);
-  }, [queueState, spotify]);
+  }, [queueState, shuffleEnabled, spotify]);
 
   // Automatically advance when the current track finishes.
   useEffect(() => {
@@ -575,6 +636,14 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
       return;
     }
 
+    if (shuffleEnabled) {
+      generateShuffleOrder(tracks.length, startIndex);
+    } else {
+      shuffleOrderRef.current = [];
+      shufflePositionRef.current = 0;
+      shuffleHistoryRef.current = [];
+    }
+
     const selectedTrack = tracks[startIndex];
 
     completedIndexRef.current = -1;
@@ -689,6 +758,9 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
         queue: queueState.tracks,
         queueIndex: queueState.index,
         queuePlaylistId: queueState.playlistId,
+
+        shuffleEnabled,
+        setShuffleEnabled,
 
         playQueue,
         nextInQueue,

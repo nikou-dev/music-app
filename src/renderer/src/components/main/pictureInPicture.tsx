@@ -48,10 +48,19 @@ export function PictureInPicture() {
  * Content rendered inside the separate Electron lyrics window.
  */
 export function PictureInPictureWindow() {
-  const { track, spotify, isLiked, toggleLike, lyrics } = usePlayback();
+  const {
+    track,
+    spotify,
+    isLiked,
+    toggleLike,
+    lyrics,
+    nextInQueue,
+    previousInQueue,
+    shuffleEnabled,
+    setShuffleEnabled,
+  } = usePlayback();
 
-  const { state, isReady, pause, resume, previousTrack, nextTrack, seek } =
-    spotify;
+  const { state, isReady, pause, resume, seek } = spotify;
 
   const paused = state?.paused ?? true;
   const position = (state?.position ?? 0) / 1000;
@@ -163,10 +172,13 @@ export function PictureInPictureWindow() {
           <Button
             variant="ghost"
             size="icon"
-            className="size-8 shrink-0 rounded-full text-white/70 hover:bg-white/10 hover:text-white"
-            aria-label="Shuffle"
+            className="size-7 rounded-sm text-white/60 hover:bg-white/10 hover:text-white"
+            onClick={() => setShuffleEnabled(!shuffleEnabled)}
           >
-            <Shuffle className="size-4" />
+            <Shuffle
+              className="size-[17px]"
+              color={shuffleEnabled ? "#22C55E" : "#fff"}
+            />
           </Button>
 
           <Button
@@ -174,7 +186,7 @@ export function PictureInPictureWindow() {
             size="icon"
             className="size-8 shrink-0 rounded-full text-white hover:bg-white/10"
             disabled={!isReady || !track}
-            onClick={() => void previousTrack().catch(console.error)}
+            onClick={() => void previousInQueue().catch(console.error)}
             aria-label="Previous track"
           >
             <SkipBack className="size-[18px] fill-current" />
@@ -200,7 +212,7 @@ export function PictureInPictureWindow() {
             size="icon"
             className="size-8 shrink-0 rounded-full text-white hover:bg-white/10"
             disabled={!isReady || !track}
-            onClick={() => void nextTrack().catch(console.error)}
+            onClick={() => void nextInQueue().catch(console.error)}
             aria-label="Next track"
           >
             <SkipForward className="size-[18px] fill-current" />
