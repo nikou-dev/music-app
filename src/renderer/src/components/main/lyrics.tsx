@@ -88,7 +88,14 @@ const LyricsRenderer = memo(function LyricsRenderer({
   }, [lines, lineRefs, wordRefs]);
 
   return (
-    <div className="SpicyLyricsScrollContainer" data-lyrics-type="Syllable">
+    <div
+      className="SpicyLyricsScrollContainer data-lyrics-scroll"
+      data-lyrics-type="Syllable"
+      style={{
+        paddingTop: "35%",
+        paddingBottom: "35%",
+      }}
+    >
       {lines.map(({ source, background, oppositeAligned }, lineIndex) => (
         <div
           key={`${lineIndex}-${background ? "background" : "lead"}`}
@@ -293,6 +300,7 @@ export function Lyrics({ lyrics, positionMs, isPlaying, onSeek }: LyricsProps) {
   }, [isPlaying]);
 
   // Scroll only when the active line changes and is outside the viewport.
+  // Keep the active lyric near the center of the viewport.
   useEffect(() => {
     if (!autoScroll || activeLineIndex < 0) return;
 
@@ -304,15 +312,17 @@ export function Lyrics({ lyrics, positionMs, isPlaying, onSeek }: LyricsProps) {
     const containerRect = container.getBoundingClientRect();
     const lineRect = line.getBoundingClientRect();
 
-    const isVisible =
-      lineRect.top >= containerRect.top &&
-      lineRect.bottom <= containerRect.bottom;
+    const containerCenter = containerRect.top + containerRect.height / 2;
+    const lineCenter = lineRect.top + lineRect.height / 2;
 
-    if (isVisible) return;
+    const offset = lineCenter - containerCenter;
 
-    line.scrollIntoView({
+    // Avoid unnecessary scrolling when already close to the center.
+    if (Math.abs(offset) < 30) return;
+
+    container.scrollTo({
+      top: container.scrollTop + offset,
       behavior: "smooth",
-      block: "center",
     });
   }, [activeLineIndex, autoScroll]);
 
@@ -325,9 +335,20 @@ export function Lyrics({ lyrics, positionMs, isPlaying, onSeek }: LyricsProps) {
 
     if (activeLineIndex < 0) return;
 
-    lineRefs.current[activeLineIndex]?.scrollIntoView({
+    const container = containerRef.current;
+    const line = lineRefs.current[activeLineIndex];
+
+    if (!container || !line) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const lineRect = line.getBoundingClientRect();
+
+    const containerCenter = containerRect.top + containerRect.height / 2;
+    const lineCenter = lineRect.top + lineRect.height / 2;
+
+    container.scrollTo({
+      top: container.scrollTop + (lineCenter - containerCenter),
       behavior: "smooth",
-      block: "center",
     });
   };
 

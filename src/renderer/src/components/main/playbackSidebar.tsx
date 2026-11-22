@@ -10,6 +10,7 @@ import { usePlayback } from "@/contexts/playbackContext";
 import { Lyrics } from "./lyrics";
 
 import type { PageType } from "@/App";
+import { useContent } from "@/contexts/contentProvider";
 
 interface PlaybackSidebarType {
   setCurrentPage: (x: PageType) => void;
@@ -17,6 +18,7 @@ interface PlaybackSidebarType {
 
 export function PlaybackSidebar({ setCurrentPage }: PlaybackSidebarType) {
   const { lyrics, lyricsLoading, lyricsError, spotify, track } = usePlayback();
+  const { setOpenAlbumId, setOpenArtistId } = useContent();
 
   const [isOpen, setIsOpen] = useState(
     () => localStorage.getItem("lyricsIsOpen") !== "false",
@@ -36,15 +38,6 @@ export function PlaybackSidebar({ setCurrentPage }: PlaybackSidebarType) {
     localStorage.setItem("expandedLyrics", String(expandedLyrics));
   }, [expandedLyrics]);
 
-  const toggleExpanded = () => {
-    setExpandedLyrics((current) => !current);
-    setIsOpen(true);
-  };
-
-  const updateSync = () => {
-    setLyricsSyncKey((key) => key + 1);
-  };
-
   useEffect(() => {
     if (!expandedLyrics) return;
     updateSync();
@@ -60,6 +53,21 @@ export function PlaybackSidebar({ setCurrentPage }: PlaybackSidebarType) {
     updateSync();
   }, [track?.id]);
 
+  const toggleExpanded = () => {
+    setExpandedLyrics((current) => !current);
+    setIsOpen(true);
+  };
+
+  const updateSync = () => {
+    setLyricsSyncKey((key) => key + 1);
+  };
+
+  const openArtistPage = () => {
+    if (!track?.artist) return;
+    setOpenArtistId(track?.artist);
+    setCurrentPage("artist");
+  };
+
   return (
     <aside
       className={cn(
@@ -70,19 +78,48 @@ export function PlaybackSidebar({ setCurrentPage }: PlaybackSidebarType) {
         "w-[320px] min-w-[260px] max-w-[380px] p-4",
       )}
     >
+      {/* Track */}
+      {track?.id && (
+        <div className="mt-10 mb-5 flex shrink-0 flex-col">
+          <img className="w-full max-w-20 rounded-xl" src={track.cover} />
+          <h1
+            className="cursor-pointer text-white text-xl font-bold mt-3 hover:underline"
+            onClick={() => {
+              if (track.albumId) {
+                setOpenAlbumId(track.albumId);
+                setCurrentPage("album");
+              } else {
+                openArtistPage();
+              }
+            }}
+          >
+            {track.title}
+          </h1>
+          <h2
+            className="cursor-pointer hover:underline"
+            onClick={() => openArtistPage()}
+          >
+            {track.artist}
+          </h2>
+        </div>
+      )}
+
       <div
         className={cn(
-          "flex shrink-0 flex-col overflow-hidden",
+          "flex min-h-0 flex-col overflow-hidden",
           "border border-white/[0.08] bg-black/15",
           "backdrop-blur-xl shadow-lg shadow-black/10",
           "transition-all duration-300 ease-in-out",
           expandedLyrics
             ? "absolute inset-0 z-50 h-full w-full rounded-none"
-            : cn("relative rounded-2xl", isOpen ? "h-[320px]" : "h-[62px]"),
+            : cn(
+                "relative rounded-2xl",
+                isOpen ? "flex-1" : "h-[62px] shrink-0",
+              ),
         )}
       >
         {/* Header */}
-        <div className="flex h-[62px] shrink-0 items-center justify-between px-4">
+        <div className="flex h-14 shrink-0 items-center justify-between px-4">
           <h2 className="text-base font-semibold tracking-tight text-white">
             Lyrics
           </h2>
