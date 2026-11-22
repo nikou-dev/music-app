@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+
 import {
   X,
   Heart,
@@ -58,15 +60,26 @@ export function PictureInPictureWindow() {
     previousInQueue,
     shuffleEnabled,
     setShuffleEnabled,
+    loopEnabled,
+    setLoopEnabled,
   } = usePlayback();
-
   const { state, isReady, pause, resume, seek } = spotify;
+
+  const [lyricsSyncKey, setLyricsSyncKey] = useState(0);
 
   const paused = state?.paused ?? true;
   const position = (state?.position ?? 0) / 1000;
   const duration = (state?.duration ?? 0) / 1000;
 
   const liked = track ? isLiked(track.id) : false;
+
+  const updateSync = () => {
+    setLyricsSyncKey((key) => key + 1);
+  };
+
+  useEffect(() => {
+    updateSync();
+  }, [track?.id]);
 
   const handleClose = () => {
     void window.electronAPI.lyrics.closeLyricsWindow();
@@ -104,6 +117,7 @@ export function PictureInPictureWindow() {
           {lyrics ? (
             <div className="h-full max-h-full w-full overflow-hidden [app-region:no-drag]">
               <Lyrics
+                key={lyricsSyncKey}
                 lyrics={lyrics}
                 positionMs={state?.position ?? 0}
                 isPlaying={!paused}
@@ -221,10 +235,13 @@ export function PictureInPictureWindow() {
           <Button
             variant="ghost"
             size="icon"
-            className="size-8 shrink-0 rounded-full text-white/70 hover:bg-white/10 hover:text-white"
-            aria-label="Repeat"
+            className="size-7 rounded-sm hover:bg-white/10 hover:text-white"
+            onClick={() => setLoopEnabled(!loopEnabled)}
           >
-            <Repeat className="size-4" />
+            <Repeat
+              className="size-[17px]"
+              color={loopEnabled ? "#22C55E" : "#fff"}
+            />
           </Button>
         </div>
       </div>

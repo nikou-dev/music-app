@@ -30,16 +30,15 @@ import { toast } from "sonner";
 import { SearchResults } from "./search/searchResults";
 
 import { usePlayback } from "@/contexts/playbackContext";
-import type { PageType } from "@/App";
 
 import appIcon from "@/assets/icon.png";
+import { useContent } from "@/contexts/contentProvider";
 
 interface AppHeaderProps {
   loggedIn: boolean;
   setLoggedIn: (x: boolean) => void;
   profile: SpotifyUser | null;
   setProfile: (x: SpotifyUser | null) => void;
-  setCurrentPage: (x: PageType) => void;
 }
 
 export function Header({
@@ -47,9 +46,9 @@ export function Header({
   setLoggedIn,
   profile,
   setProfile,
-  setCurrentPage,
 }: AppHeaderProps) {
   const { likedTracks, toggleLike } = usePlayback();
+  const { setCurrentPage } = useContent();
 
   const [maximized, setMaximized] = useState<boolean>(false);
 

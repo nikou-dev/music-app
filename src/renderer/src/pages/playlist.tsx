@@ -49,7 +49,6 @@ import LikedSongsCover from "@/components/main/likedSongsCover";
 
 import type { StoredPlaylist } from "@/utils/playlistHandler";
 
-import type { PageType } from "@/App";
 import { EditPlaylistDetails } from "@/components/main/playlistEdit";
 
 type SortOption =
@@ -100,11 +99,9 @@ function formatDate(date: string) {
   });
 }
 
-interface PlaylistPageType {
-  setCurrentPage: (x: PageType) => void;
-}
+export default function PlaylistPage() {
+  const { setCurrentPage } = useContent();
 
-export default function PlaylistPage({ setCurrentPage }: PlaylistPageType) {
   const playbackLock = useRef(false);
 
   const {
@@ -332,25 +329,17 @@ export default function PlaylistPage({ setCurrentPage }: PlaylistPageType) {
   return (
     <div className="relative flex min-h-full flex-col overflow-visible text-white">
       {/* Playlist header */}
-      <section className="relative shrink-0 overflow-hidden">
-        <div
-          className="absolute inset-0 scale-110 bg-cover bg-center opacity-35 blur-3xl"
-          style={{
-            backgroundImage: coverImages[0]?.cover
-              ? `url(${coverImages[0].cover})`
-              : undefined,
-          }}
-        />
-
+      <section className="relative shrink-0">
         <div className="absolute inset-0 bg-black/15" />
 
-        <div className="relative flex min-h-[220px] items-end gap-4 px-6 pb-5 pt-10">
+        <div className="relative flex min-h-[220px] items-end pt-10 pb-4 px-6 gap-4">
           {openPlaylistId === "liked-songs" ? (
             <LikedSongsCover className="size-[150px]" />
           ) : (
             <PlaylistCover
               playlistId={openPlaylistId ?? ""}
               tracks={coverImages}
+              size={180}
             />
           )}
 
@@ -374,6 +363,11 @@ export default function PlaylistPage({ setCurrentPage }: PlaylistPageType) {
                 ? "Liked Songs"
                 : (playlist?.name ?? "My Playlist")}
             </h1>
+
+            {/* Description */}
+            {playlist?.description && (
+              <h2 className="truncate text-white/60">{playlist.description}</h2>
+            )}
 
             <div className="flex items-center gap-2 text-xs text-white/70">
               <span className="font-semibold text-white hover:underline cursor-pointer">

@@ -20,15 +20,13 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 
 import { usePlayback } from "@/contexts/playbackContext";
+import { PageType, useContent } from "@/contexts/contentProvider";
 
 import { getCoverColor } from "@/lib/cover-color";
-
-import type { PageType } from "@/App";
 
 import { PictureInPicture } from "@/components/main/pictureInPicture";
 
 interface PlayerFooterProps {
-  setCurrentPage: (x: PageType) => void;
   onNext?: () => void;
   onPrevious?: () => void;
 }
@@ -40,11 +38,7 @@ function formatTime(seconds: number): string {
   return `${minutes}:${remaining.toString().padStart(2, "0")}`;
 }
 
-export function PlayerFooter({
-  setCurrentPage,
-  onNext,
-  onPrevious,
-}: PlayerFooterProps) {
+export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
   const {
     track,
     isLiked,
@@ -54,7 +48,12 @@ export function PlayerFooter({
     previousInQueue,
     shuffleEnabled,
     setShuffleEnabled,
+    loopEnabled,
+    setLoopEnabled,
   } = usePlayback();
+
+  const { setOpenAlbumId, setOpenArtistId, currentPage, setCurrentPage } =
+    useContent();
 
   const liked = track ? isLiked(track.id) : false;
 
@@ -100,10 +99,6 @@ export function PlayerFooter({
       active = false;
     };
   }, [track?.cover]);
-
-  useEffect(() => {
-    console.log("Spotify player ready:", isReady);
-  }, [isReady]);
 
   const footerGradient = `linear-gradient(
     90deg,
@@ -166,6 +161,12 @@ export function PlayerFooter({
     void setVolume(0).catch(console.error);
   };
 
+  const openArtistPage = () => {
+    if (!track?.artist) return;
+    setOpenArtistId(track.artist);
+    setCurrentPage("artist");
+  };
+
   return (
     <footer
       className="z-50 flex h-20 w-full items-center justify-between gap-4 overflow-hidden border-t border-white/[0.1] px-3 text-white"
@@ -184,16 +185,25 @@ export function PlayerFooter({
         <div className="flex min-w-0 flex-col">
           <span
             className="cursor-pointer truncate text-sm font-medium hover:underline"
-            onClick={() => console.log("Open album page")}
+            onClick={() => {
+              if (track?.albumId) {
+                setOpenAlbumId(track.albumId);
+                setCurrentPage("album");
+              } else {
+                openArtistPage();
+              }
+            }}
           >
-            {track?.title ?? "No track selected"}
+            {track?.title ?? "No Track Playing"}
           </span>
 
           <span
             className="cursor-pointer truncate text-xs text-white/70 hover:underline"
-            onClick={() => console.log("Open artist page")}
+            onClick={() => {
+              openArtistPage();
+            }}
           >
-            {track?.artist ?? "Unknown artist"}
+            {track?.artist ?? "-"}
           </span>
         </div>
 
@@ -267,8 +277,12 @@ export function PlayerFooter({
             variant="ghost"
             size="icon"
             className="size-7 rounded-sm hover:bg-white/10 hover:text-white"
+            onClick={() => setLoopEnabled(!loopEnabled)}
           >
-            <Repeat className="size-[17px]" color={"#fff"} />
+            <Repeat
+              className="size-[17px]"
+              color={loopEnabled ? "#22C55E" : "#fff"}
+            />
           </Button>
         </div>
 
@@ -300,7 +314,9 @@ export function PlayerFooter({
           variant="ghost"
           size="icon"
           className="size-8 rounded-sm text-white/70 hover:bg-white/10 hover:text-white"
-          onClick={() => setCurrentPage("lyrics")}
+          onClick={() => {
+            setCurrentPage(currentPage === "lyrics" ? "playlist" : "lyrics");
+          }}
         >
           <Mic2 className="size-[18px]" />
         </Button>

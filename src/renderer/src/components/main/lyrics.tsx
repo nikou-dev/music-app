@@ -8,7 +8,7 @@ import React, {
 } from "react";
 
 import { Button } from "@/components/ui/button";
-import { RefreshCw } from "lucide-react";
+import { ExternalLink, RefreshCw, User } from "lucide-react";
 
 import type { LyricsBody, LyricsLine } from "@/types/lyrics";
 
@@ -25,6 +25,12 @@ interface LyricsProps {
   positionMs: number;
   isPlaying: boolean;
   onSeek: (positionMs: number) => void;
+  source?: string;
+  uploader?: {
+    username?: string;
+    avatar?: string;
+    url?: string;
+  } | null;
 }
 
 interface RenderedLine {
@@ -38,6 +44,8 @@ interface LyricsRendererProps {
   lineRefs: React.MutableRefObject<(HTMLDivElement | null)[]>;
   wordRefs: React.MutableRefObject<(HTMLSpanElement | null)[][]>;
   onSeek: (positionMs: number) => void;
+  source?: string;
+  uploader?: LyricsProps["uploader"];
 }
 
 // This component only rerenders when the actual lyrics change.
@@ -46,6 +54,8 @@ const LyricsRenderer = memo(function LyricsRenderer({
   lineRefs,
   wordRefs,
   onSeek,
+  source,
+  uploader,
 }: LyricsRendererProps) {
   useLayoutEffect(() => {
     const rendered = lines.map(({ source, background }, lineIndex) => {
@@ -205,11 +215,64 @@ const LyricsRenderer = memo(function LyricsRenderer({
           })()}
         </div>
       ))}
+      {(source || uploader?.username) && (
+        <div className="mt-12 flex flex-col gap-3 border-t border-white/10 pt-5">
+          {source && (
+            <div className="flex flex-col gap-1">
+              <span className="text-xs text-white/40">Lyrics provided by</span>
+              <span className="text-sm font-medium text-white/70">
+                {source}
+              </span>
+            </div>
+          )}
+
+          {uploader?.username && (
+            <div className="flex flex-col gap-1">
+              <span className="text-xs text-white/40">Uploaded by</span>
+
+              {uploader.url ? (
+                <a
+                  href={uploader.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex w-fit items-center gap-2 text-sm font-medium text-white/70 transition-colors hover:text-white"
+                >
+                  {uploader.avatar ? (
+                    <img
+                      src={uploader.avatar}
+                      alt=""
+                      className="size-6 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="flex size-6 items-center justify-center rounded-full bg-white/10">
+                      <User size={13} />
+                    </span>
+                  )}
+
+                  {uploader.username}
+                  <ExternalLink size={13} className="text-white/40" />
+                </a>
+              ) : (
+                <span className="text-sm font-medium text-white/70">
+                  {uploader.username}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 });
 
-export function Lyrics({ lyrics, positionMs, isPlaying, onSeek }: LyricsProps) {
+export function Lyrics({
+  lyrics,
+  positionMs,
+  isPlaying,
+  onSeek,
+  source,
+  uploader,
+}: LyricsProps) {
   const [autoScroll, setAutoScroll] = useState(true);
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -385,6 +448,8 @@ export function Lyrics({ lyrics, positionMs, isPlaying, onSeek }: LyricsProps) {
               onSeek(ms);
               syncLyrics();
             }}
+            source={source}
+            uploader={uploader}
           />
         </div>
 

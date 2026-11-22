@@ -14,6 +14,15 @@ import {
   type PlaylistDetails,
 } from "@/utils/playlistHandler";
 
+export type PageType =
+  | "home"
+  | "discover"
+  | "artist"
+  | "playlist"
+  | "album"
+  | "lyrics"
+  | "settings";
+
 interface ContentContextType {
   openPlaylistId: string | null;
   setOpenPlaylistId: (id: string | null) => void;
@@ -25,6 +34,9 @@ interface ContentContextType {
   setOpenArtistId: (id: string | null) => void;
 
   playlists: StoredPlaylist[];
+
+  setCurrentPage: (page: PageType) => void;
+  currentPage: PageType;
 
   createPlaylist: (name: string) => boolean;
   deletePlaylist: (id?: string | null) => boolean;
@@ -44,6 +56,8 @@ export function ContentProvider({ children }: ContentProviderProps) {
   const [openPlaylistId, setOpenPlaylistId] = useState<string | null>(null);
   const [openAlbumId, setOpenAlbumId] = useState<string | null>(null);
   const [openArtistId, setOpenArtistId] = useState<string | null>(null);
+
+  const [currentPage, setCurrentPage] = useState<PageType>("home");
 
   const [playlists, setPlaylists] = useState<StoredPlaylist[]>(() =>
     getPlaylists(),
@@ -133,6 +147,9 @@ export function ContentProvider({ children }: ContentProviderProps) {
         updatePlaylistDetails,
         addTrackToPlaylist,
         removeTrackFromPlaylist,
+
+        setCurrentPage,
+        currentPage,
       }}
     >
       {children}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -24,12 +24,7 @@ import { usePlayback } from "@/contexts/playbackContext";
 
 import { Lyrics } from "./lyrics";
 
-import type { PageType } from "@/App";
 import { useContent } from "@/contexts/contentProvider";
-
-interface PlaybackSidebarType {
-  setCurrentPage: (x: PageType) => void;
-}
 
 interface LyricsState {
   openedLyrics: boolean;
@@ -41,7 +36,7 @@ const DEFAULT_LYRICS_STATE: LyricsState = {
   expandedLyrics: false,
 };
 
-export function PlaybackSidebar({ setCurrentPage }: PlaybackSidebarType) {
+export function PlaybackSidebar() {
   const {
     lyrics,
     lyrics_uploader,
@@ -50,7 +45,8 @@ export function PlaybackSidebar({ setCurrentPage }: PlaybackSidebarType) {
     spotify,
     track,
   } = usePlayback();
-  const { setOpenAlbumId, setOpenArtistId } = useContent();
+  const { setOpenAlbumId, setOpenArtistId, setCurrentPage, currentPage } =
+    useContent();
 
   const [lyricsState, setLyricsState] = useState<LyricsState>(() => {
     try {
@@ -94,6 +90,10 @@ export function PlaybackSidebar({ setCurrentPage }: PlaybackSidebarType) {
     }));
   };
 
+  const updateSync = () => {
+    setLyricsSyncKey((key) => key + 1);
+  };
+
   const toggleLyrics = () => {
     setLyricsState((current) => {
       const openedLyrics = !current.openedLyrics;
@@ -106,15 +106,24 @@ export function PlaybackSidebar({ setCurrentPage }: PlaybackSidebarType) {
     });
   };
 
-  const updateSync = () => {
-    setLyricsSyncKey((key) => key + 1);
-  };
-
   const openArtistPage = () => {
     if (!track?.artist) return;
     setOpenArtistId(track?.artist);
     setCurrentPage("artist");
   };
+
+  const wasOnLyricsPage = useRef(currentPage === "lyrics");
+
+  useEffect(() => {
+    const returnedFromLyricsPage =
+      wasOnLyricsPage.current && currentPage !== "lyrics";
+
+    wasOnLyricsPage.current = currentPage === "lyrics";
+
+    if (returnedFromLyricsPage) {
+      updateSync();
+    }
+  }, [currentPage]);
 
   return (
     <aside
@@ -164,6 +173,7 @@ export function PlaybackSidebar({ setCurrentPage }: PlaybackSidebarType) {
                 "relative rounded-2xl",
                 openedLyrics ? "flex-1" : "h-[62px] shrink-0",
               ),
+          currentPage === "lyrics" ? "hidden" : "",
         )}
       >
         {/* Header */}
@@ -338,6 +348,12 @@ export function PlaybackSidebar({ setCurrentPage }: PlaybackSidebarType) {
                   positionMs={spotify.state?.position ?? 0}
                   isPlaying={spotify.state?.paused === false}
                   onSeek={spotify.seek}
+                  source={lyrics_uploader?.source ?? "Unknown source"}
+                  uploader={
+                    lyrics_uploader?.source === "spicy_lyrics"
+                      ? lyrics_uploader.UploadAttribution.Uploader
+                      : null
+                  }
                 />
               )}
             </div>

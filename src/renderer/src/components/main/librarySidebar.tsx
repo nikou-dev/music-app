@@ -29,7 +29,6 @@ import LikedSongsCover from "./likedSongsCover";
 
 import { useContent } from "@/contexts/contentProvider";
 
-import type { PageType } from "@/App";
 import type { Track } from "@/contexts/playbackContext";
 
 import { PlaylistCover } from "./playlistCover";
@@ -69,10 +68,6 @@ const baseItems: LibraryItem[] = [
   },
 ];
 
-interface LibrarySidebarProps {
-  setCurrentPage: (x: PageType) => void;
-}
-
 const animation = "duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]";
 
 const collapseSection = cn(
@@ -81,8 +76,9 @@ const collapseSection = cn(
   animation,
 );
 
-export function LibrarySidebar({ setCurrentPage }: LibrarySidebarProps) {
-  const { setOpenPlaylistId, createPlaylist, playlists } = useContent();
+export function LibrarySidebar() {
+  const { setOpenPlaylistId, createPlaylist, playlists, setCurrentPage } =
+    useContent();
 
   const [sidebarOpen, setSidebarOpen] = useState(() => {
     const saved = localStorage.getItem("library-sidebar-open");

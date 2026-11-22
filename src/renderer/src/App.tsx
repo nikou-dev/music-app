@@ -14,10 +14,15 @@ import { PlaybackProvider, usePlayback } from "@/contexts/playbackContext";
 import HomePage from "./pages/home";
 import PlaylistPage from "./pages/playlist";
 
-import { ContentProvider } from "./contexts/contentProvider";
+import {
+  ContentProvider,
+  PageType,
+  useContent,
+} from "./contexts/contentProvider";
 import SettingsPage from "./pages/settings";
-import { Lyrics } from "./components/main/lyrics";
+
 import { PictureInPictureWindow } from "./components/main/pictureInPicture";
+import { LyricsPage } from "./pages/lyrics";
 
 const testRecents = [
   {
@@ -109,19 +114,9 @@ const testPlaylists = [
   },
 ];
 
-export type PageType =
-  | "home"
-  | "discover"
-  | "artist"
-  | "playlist"
-  | "album"
-  | "lyrics"
-  | "settings";
-
 function AppContent(): JSX.Element {
-  const { track, lyrics, spotify } = usePlayback();
-
-  const [currentPage, setCurrentPage] = useState<PageType>("home");
+  const { track } = usePlayback();
+  const { currentPage } = useContent();
 
   const [loggedIn, setLoggedIn] = useState(false);
   const [profile, setProfile] = useState<SpotifyUser | null>(null);
@@ -195,11 +190,10 @@ function AppContent(): JSX.Element {
             setLoggedIn={setLoggedIn}
             profile={profile}
             setProfile={setProfile}
-            setCurrentPage={setCurrentPage}
           />
 
           <div className="flex min-h-0 w-full flex-1 flex-row">
-            <LibrarySidebar setCurrentPage={setCurrentPage} />
+            <LibrarySidebar />
             <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-y-auto scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent">
               {currentPage === "home" ? (
                 <HomePage
@@ -210,15 +204,17 @@ function AppContent(): JSX.Element {
                   }}
                 />
               ) : currentPage === "playlist" ? (
-                <PlaylistPage setCurrentPage={setCurrentPage} />
+                <PlaylistPage />
               ) : currentPage === "settings" ? (
                 <SettingsPage />
+              ) : currentPage === "lyrics" ? (
+                <LyricsPage />
               ) : null}
             </div>
-            <PlaybackSidebar setCurrentPage={setCurrentPage} />
+            <PlaybackSidebar />
           </div>
 
-          <PlayerFooter setCurrentPage={setCurrentPage} />
+          <PlayerFooter />
         </div>
       </div>
 

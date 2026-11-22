@@ -93,6 +93,9 @@ interface PlaybackContextType {
 
   shuffleEnabled: boolean;
   setShuffleEnabled: (enabled: boolean) => void;
+
+  loopEnabled: boolean;
+  setLoopEnabled: (enabled: boolean) => void;
 }
 
 const PlaybackContext = createContext<PlaybackContextType | null>(null);
@@ -219,6 +222,7 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
   });
 
   const [shuffleEnabled, setShuffleEnabled] = useState(false);
+  const [loopEnabled, setLoopEnabled] = useState(false);
 
   const shuffleOrderRef = useRef<number[]>([]);
   const shufflePositionRef = useRef(0);
@@ -408,6 +412,18 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
 
     if (tracks.length === 0) return;
 
+    if (loopEnabled) {
+      const currentTrack = tracks[index];
+
+      if (!currentTrack) return;
+
+      completedIndexRef.current = -1;
+      pendingTrackIdRef.current = currentTrack.id;
+
+      await spotify.playTrack(currentTrack.id);
+      return;
+    }
+
     let nextIndex: number;
 
     if (shuffleEnabled && tracks.length > 1) {
@@ -438,12 +454,24 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
     }));
 
     await spotify.playTrack(nextTrack.id);
-  }, [queueState, shuffleEnabled, spotify, generateShuffleOrder]);
+  }, [queueState, shuffleEnabled, loopEnabled, spotify, generateShuffleOrder]);
 
   const previousInQueue = useCallback(async () => {
     const { tracks, index } = queueState;
 
     if (tracks.length === 0) return;
+
+    if (loopEnabled) {
+      const currentTrack = tracks[index];
+
+      if (!currentTrack) return;
+
+      completedIndexRef.current = -1;
+      pendingTrackIdRef.current = currentTrack.id;
+
+      await spotify.playTrack(currentTrack.id);
+      return;
+    }
 
     let previousIndex: number;
 
@@ -472,7 +500,7 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
     }));
 
     await spotify.playTrack(previousTrack.id);
-  }, [queueState, shuffleEnabled, spotify]);
+  }, [queueState, shuffleEnabled, loopEnabled, spotify]);
 
   // Automatically advance when the current track finishes.
   useEffect(() => {
@@ -498,15 +526,37 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
       paused: state.paused,
     };
 
+    // Allow another completion after playback has restarted.
+    if (!state.paused && state.position < 1500) {
+      completedIndexRef.current = -1;
+    }
+
     if (!reachedEnd) return;
     if (completedIndexRef.current === queueState.index) return;
 
     completedIndexRef.current = queueState.index;
 
+    if (loopEnabled) {
+      pendingTrackIdRef.current = currentTrackId;
+
+      void spotify.playTrack(currentTrackId).catch((error) => {
+        console.error("Failed to restart current track:", error);
+      });
+
+      return;
+    }
+
     void nextInQueue().catch((error) => {
       console.error("Failed to advance playback queue:", error);
     });
-  }, [spotify.state, queueState.index, queueState.tracks.length, nextInQueue]);
+  }, [
+    spotify.state,
+    spotify.playTrack,
+    queueState.index,
+    queueState.tracks.length,
+    loopEnabled,
+    nextInQueue,
+  ]);
 
   // Fetch lyrics when the current track starts playing.
   useEffect(() => {
@@ -770,6 +820,9 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
         removeFromQueue,
         clearQueue,
         shuffleQueue,
+
+        setLoopEnabled,
+        loopEnabled,
 
         spotify,
       }}
