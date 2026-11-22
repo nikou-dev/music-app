@@ -560,7 +560,7 @@ export function LibrarySidebar() {
                     </Button>
                   </ContextMenuTrigger>
 
-                  <ContextMenuContent className="w-48 rounded-xl border-white/10 bg-[#251c1c] text-white">
+                  <ContextMenuContent className="w-48 rounded-xl border-white/10 bg-black/20 backdrop-blur-xl text-white">
                     <ContextMenuItem
                       onSelect={() => togglePin(item.id)}
                       className="cursor-pointer rounded-xl gap-2 focus:bg-white/10 focus:text-white"

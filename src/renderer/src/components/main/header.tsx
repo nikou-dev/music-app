@@ -231,7 +231,7 @@ export function Header({
           <DropdownMenuContent
             align="end"
             sideOffset={8}
-            className="w-56 rounded-xl border-white/10 bg-[#181818] text-white"
+            className="w-56 rounded-xl border-white/10 bg-black/20 backdrop-blur-xl text-white"
           >
             {loggedIn && profile && (
               <>

@@ -90,8 +90,6 @@ export function SearchResult({ added, track, onAdd }: SearchResultType) {
     }
   };
 
-  console.log(playCooldown, spotify.isReady);
-
   return (
     <motion.div
       whileHover={{
@@ -163,7 +161,7 @@ export function SearchResult({ added, track, onAdd }: SearchResultType) {
 
         <DropdownMenuContent
           align="end"
-          className="w-56 rounded-xl border-white/10 bg-[#251c1c] text-white"
+          className="w-56 rounded-xl border-white/10 bg-black/40 text-white"
         >
           <DropdownMenuLabel className="max-w-full truncate text-xs font-normal text-white/50">
             {track.title}
@@ -173,19 +171,19 @@ export function SearchResult({ added, track, onAdd }: SearchResultType) {
 
           <DropdownMenuItem
             onSelect={() => onAdd?.(track)}
-            className="cursor-pointer gap-2 rounded-lg focus:bg-white/10 focus:text-white"
+            className="cursor-pointer gap-2 rounded-xl focus:bg-white/10 focus:text-white"
           >
             <Heart className="size-4" fill={added ? "currentColor" : "none"} />
             {added ? "Remove from Liked Songs" : "Add to Liked Songs"}
           </DropdownMenuItem>
 
           <DropdownMenuSub>
-            <DropdownMenuSubTrigger className="cursor-pointer gap-2 rounded-lg focus:bg-white/10 focus:text-white">
+            <DropdownMenuSubTrigger className="cursor-pointer gap-2 rounded-xl focus:bg-white/10 focus:text-white">
               <ListMusic className="size-4" />
               Add to playlist
             </DropdownMenuSubTrigger>
 
-            <DropdownMenuSubContent className="w-60 rounded-xl border-white/10 bg-[#251c1c] p-2 text-white">
+            <DropdownMenuSubContent className="w-60 rounded-xl border-white/10 bg-black/40 backdrop-blur-xl p-2 text-white">
               <div className="relative mb-2">
                 <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-white/40" />
 
@@ -204,7 +202,7 @@ export function SearchResult({ added, track, onAdd }: SearchResultType) {
                     <DropdownMenuItem
                       key={playlist.id}
                       onSelect={() => handleAddToPlaylist(playlist.id)}
-                      className="cursor-pointer gap-2 rounded-lg focus:bg-white/10 focus:text-white"
+                      className="cursor-pointer gap-2 rounded-xl focus:bg-white/10 focus:text-white"
                     >
                       <PlaylistCover
                         playlistId={playlist.id}

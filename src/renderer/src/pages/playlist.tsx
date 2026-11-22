@@ -422,7 +422,7 @@ export default function PlaylistPage() {
 
             <DropdownMenuContent
               align="start"
-              className="w-52 rounded-xl border border-white/10 bg-[#181818]/95 p-1 text-white shadow-xl backdrop-blur-xl"
+              className="w-52 rounded-xl border border-white/10 bg-black/20 p-1 text-white shadow-xl backdrop-blur-xl"
             >
               <DropdownMenuItem
                 className="cursor-pointer rounded-xl text-white/75 focus:bg-white/10 focus:text-white data-[highlighted]:bg-white/10 data-[highlighted]:text-white"
@@ -507,7 +507,7 @@ export default function PlaylistPage() {
 
             <DropdownMenuContent
               align="end"
-              className="w-48 rounded-xl border border-white/10 bg-[#181818]/95 p-1 text-white shadow-xl backdrop-blur-xl"
+              className="w-48 rounded-xl border border-white/10 bg-black/20 p-1 text-white shadow-xl backdrop-blur-xl"
             >
               <DropdownMenuLabel className="px-2 py-1.5 text-xs text-white/40">
                 Sort by
@@ -667,9 +667,9 @@ export default function PlaylistPage() {
               </ContextMenuTrigger>
 
               {openPlaylistId === "liked-songs" ? (
-                <ContextMenuContent className="w-52 rounded-xl border border-white/10 bg-[#181818]/95 p-1 text-white shadow-xl backdrop-blur-xl">
+                <ContextMenuContent className="w-52 rounded-xl border border-white/10 bg-black/20 backdrop-blur-xl p-1 text-white shadow-xl">
                   <ContextMenuSub>
-                    <ContextMenuSubTrigger className="cursor-pointer gap-2 rounded-xl focus:bg-white/10 focus:text-white">
+                    <ContextMenuSubTrigger className="cursor-pointer gap-2 rounded-xl hover:bg-white/10 focus:text-white">
                       <ListMusic className="size-4" />
                       Add to playlist
                     </ContextMenuSubTrigger>
@@ -679,7 +679,7 @@ export default function PlaylistPage() {
                       sideOffset={6}
                       avoidCollisions
                       collisionPadding={12}
-                      className="z-[100] w-60 rounded-xl border border-white/10 bg-[#251c1c] p-2 text-white shadow-xl"
+                      className="z-[100] w-60 rounded-xl border border-white/10 bg-black/20 backdrop-blur-xl p-2 text-white shadow-xl"
                     >
                       <div className="relative mb-2">
                         <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-white/40" />
@@ -733,9 +733,9 @@ export default function PlaylistPage() {
                   </ContextMenuItem>
                 </ContextMenuContent>
               ) : (
-                <ContextMenuContent className="w-52 rounded-xl border border-white/10 bg-[#181818]/95 p-1 text-white shadow-xl backdrop-blur-xl">
+                <ContextMenuContent className="w-52 rounded-xl border border-white/10 bg-black/20 p-1 text-white shadow-xl backdrop-blur-xl">
                   <ContextMenuSub>
-                    <ContextMenuSubTrigger className="cursor-pointer gap-2 rounded-xl focus:bg-white/10 focus:text-white">
+                    <ContextMenuSubTrigger className="cursor-pointer gap-2 rounded-xl focus:bg-white/10 hover:bg-white/10 focus:text-white">
                       <ListMusic className="size-4" />
                       Add to playlist
                     </ContextMenuSubTrigger>
@@ -745,7 +745,7 @@ export default function PlaylistPage() {
                       sideOffset={6}
                       avoidCollisions
                       collisionPadding={12}
-                      className="z-[100] w-60 rounded-xl border border-white/10 bg-[#251c1c] p-2 text-white shadow-xl"
+                      className="z-[100] w-60 rounded-xl border border-white/10 bg-black/20 backdrop-blur-xl p-2 text-white shadow-xl"
                     >
                       <div className="relative mb-2">
                         <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-white/40" />
