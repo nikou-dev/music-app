@@ -1,6 +1,6 @@
 next song card (small card bottom left over footer) (setting to turn it on/off default enabled)
 
-indicate if already on playlist (maybe style destrutive or make it grayed out) in add to playlist context with search
+add to playlist: indicate if already on playlist (maybe style destrutive or make it grayed out) in add to playlist context with search
 
 Better playing indicator in search
 
