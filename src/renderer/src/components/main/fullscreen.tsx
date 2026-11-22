@@ -18,6 +18,7 @@ import { usePlayback } from "@/contexts/playbackContext";
 import { useContent } from "@/contexts/contentProvider";
 
 import { Lyrics } from "@/components/main/lyrics";
+import { AnimatedBackground } from "./animated-background";
 
 function formatTime(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
@@ -96,6 +97,13 @@ export function FullscreenPage() {
 
   return (
     <main className="group fixed inset-0 z-[100] flex h-screen w-screen overflow-hidden bg-[#111] text-white [app-region:drag]">
+      <AnimatedBackground
+        imageSrc={
+          track?.cover ??
+          "https://i.scdn.co/image/ab67616d0000b273c435ae51e1d314f3ecea02a0"
+        }
+      />
+
       {/* Left: artwork and player */}
       <section className="flex h-full w-[42%] min-w-[320px] flex-col items-center justify-center px-8 py-10">
         <div className="flex w-full max-w-[540px] flex-col items-center scale-[0.96] transition-transform duration-500 ease-out group-hover:scale-100 [app-region:no-drag]">
