@@ -31,6 +31,16 @@ interface PlaybackSidebarType {
   setCurrentPage: (x: PageType) => void;
 }
 
+interface LyricsState {
+  openedLyrics: boolean;
+  expandedLyrics: boolean;
+}
+
+const DEFAULT_LYRICS_STATE: LyricsState = {
+  openedLyrics: true,
+  expandedLyrics: false,
+};
+
 export function PlaybackSidebar({ setCurrentPage }: PlaybackSidebarType) {
   const {
     lyrics,
@@ -42,42 +52,58 @@ export function PlaybackSidebar({ setCurrentPage }: PlaybackSidebarType) {
   } = usePlayback();
   const { setOpenAlbumId, setOpenArtistId } = useContent();
 
-  const [isOpen, setIsOpen] = useState(
-    () => localStorage.getItem("lyricsIsOpen") !== "false",
-  );
+  const [lyricsState, setLyricsState] = useState<LyricsState>(() => {
+    try {
+      const saved = localStorage.getItem("lyricsState");
 
-  const [expandedLyrics, setExpandedLyrics] = useState(
-    () => localStorage.getItem("expandedLyrics") === "true",
-  );
+      return saved
+        ? { ...DEFAULT_LYRICS_STATE, ...JSON.parse(saved) }
+        : DEFAULT_LYRICS_STATE;
+    } catch {
+      return DEFAULT_LYRICS_STATE;
+    }
+  });
+
+  const { openedLyrics, expandedLyrics } = lyricsState;
+
+  const hasLyrics = !!lyrics?.Content?.length;
+
+  const visuallyExpanded = expandedLyrics && openedLyrics && hasLyrics;
 
   const [lyricsSyncKey, setLyricsSyncKey] = useState(0);
 
   useEffect(() => {
-    localStorage.setItem("lyricsIsOpen", String(isOpen));
-  }, [isOpen]);
+    localStorage.setItem("lyricsState", JSON.stringify(lyricsState));
+  }, [lyricsState]);
 
   useEffect(() => {
-    localStorage.setItem("expandedLyrics", String(expandedLyrics));
-  }, [expandedLyrics]);
-
-  useEffect(() => {
-    if (!expandedLyrics) return;
-    updateSync();
-  }, [expandedLyrics]);
-
-  useEffect(() => {
-    if (!isOpen) {
-      setExpandedLyrics(false);
+    if (visuallyExpanded) {
+      updateSync();
     }
-  }, [isOpen]);
+  }, [visuallyExpanded]);
 
   useEffect(() => {
     updateSync();
   }, [track?.id]);
 
   const toggleExpanded = () => {
-    setExpandedLyrics((current) => !current);
-    setIsOpen(true);
+    setLyricsState((current) => ({
+      ...current,
+      expandedLyrics: !current.expandedLyrics,
+      openedLyrics: true,
+    }));
+  };
+
+  const toggleLyrics = () => {
+    setLyricsState((current) => {
+      const openedLyrics = !current.openedLyrics;
+
+      return {
+        ...current,
+        openedLyrics,
+        expandedLyrics: openedLyrics ? current.expandedLyrics : false,
+      };
+    });
   };
 
   const updateSync = () => {
@@ -132,11 +158,11 @@ export function PlaybackSidebar({ setCurrentPage }: PlaybackSidebarType) {
           "border border-white/[0.08] bg-black/15",
           "backdrop-blur-xl shadow-lg shadow-black/10",
           "transition-all duration-300 ease-in-out",
-          expandedLyrics
+          visuallyExpanded
             ? "absolute inset-0 z-50 h-full w-full rounded-none"
             : cn(
                 "relative rounded-2xl",
-                isOpen ? "flex-1" : "h-[62px] shrink-0",
+                openedLyrics ? "flex-1" : "h-[62px] shrink-0",
               ),
         )}
       >
@@ -177,50 +203,65 @@ export function PlaybackSidebar({ setCurrentPage }: PlaybackSidebarType) {
                             user: lyrics_uploader.UploadAttribution.Maker,
                           },
                         ] as const
-                      ).map(({ label, user }) => (
-                        <div
-                          key={label}
-                          className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3"
-                        >
-                          <div className="size-12 shrink-0 overflow-hidden rounded-full border border-white/10 bg-white/5">
-                            {user.avatar ? (
-                              <img
-                                src={user.avatar}
-                                alt={user.username}
-                                className="size-full object-cover"
-                              />
-                            ) : (
-                              <div className="flex size-full items-center justify-center text-white/40">
-                                <User size={20} />
-                              </div>
+                      ).map(({ label, user }) => {
+                        if (!user) return null;
+
+                        const username = user.username || "Unknown user";
+                        const avatar = user.avatar || null;
+                        const userId = user.id || null;
+                        const profileUrl = user.url || null;
+
+                        return (
+                          <div
+                            key={label}
+                            className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3"
+                          >
+                            <div className="size-12 shrink-0 overflow-hidden rounded-full border border-white/10 bg-white/5">
+                              {avatar ? (
+                                <img
+                                  src={avatar}
+                                  alt={username}
+                                  className="size-full object-cover"
+                                  onError={(event) => {
+                                    event.currentTarget.style.display = "none";
+                                  }}
+                                />
+                              ) : (
+                                <div className="flex size-full items-center justify-center text-white/40">
+                                  <User size={20} />
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs text-muted-foreground">
+                                {label}
+                              </p>
+                              <p className="truncate font-medium text-white">
+                                {username}
+                              </p>
+
+                              {userId && (
+                                <p className="truncate text-xs text-muted-foreground">
+                                  ID: {userId}
+                                </p>
+                              )}
+                            </div>
+
+                            {profileUrl && (
+                              <a
+                                href={profileUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`View ${username}'s profile`}
+                                className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-white/70 transition-colors hover:bg-white/15 hover:text-white"
+                              >
+                                <ExternalLink size={15} />
+                              </a>
                             )}
                           </div>
-
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs text-muted-foreground">
-                              {label}
-                            </p>
-                            <p className="truncate font-medium text-white">
-                              {user.username}
-                            </p>
-                            <p className="truncate text-xs text-muted-foreground">
-                              ID: {user.id}
-                            </p>
-                          </div>
-
-                          {user.url && (
-                            <a
-                              href={user.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              aria-label={`View ${user.username}'s profile`}
-                              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-white/70 transition-colors hover:bg-white/15 hover:text-white"
-                            >
-                              <ExternalLink size={15} />
-                            </a>
-                          )}
-                        </div>
-                      ))}
+                        );
+                      })}
                     </>
                   )}
 
@@ -244,7 +285,7 @@ export function PlaybackSidebar({ setCurrentPage }: PlaybackSidebarType) {
                 size={16}
                 className={cn(
                   "transition-transform duration-300",
-                  expandedLyrics && "rotate-180",
+                  visuallyExpanded && "rotate-180",
                 )}
               />
             </Button>
@@ -253,14 +294,14 @@ export function PlaybackSidebar({ setCurrentPage }: PlaybackSidebarType) {
               variant="ghost"
               size="icon"
               className="size-9 rounded-full border border-white/20 bg-white/[0.06] text-white/90 hover:bg-white/15 hover:text-white"
-              onClick={() => setIsOpen((current) => !current)}
-              title={isOpen ? "Close lyrics" : "Open lyrics"}
+              onClick={() => toggleLyrics()}
+              title={openedLyrics ? "Close lyrics" : "Open lyrics"}
             >
               <ChevronDown
                 size={17}
                 className={cn(
                   "transition-transform duration-300",
-                  isOpen && "rotate-180",
+                  openedLyrics && "rotate-180",
                 )}
               />
             </Button>
@@ -271,7 +312,7 @@ export function PlaybackSidebar({ setCurrentPage }: PlaybackSidebarType) {
         <div
           className={cn(
             "grid min-h-0 flex-1 transition-[grid-template-rows,opacity] duration-300 ease-in-out",
-            isOpen
+            openedLyrics
               ? "grid-rows-[minmax(0,1fr)] opacity-100"
               : "grid-rows-[0fr] opacity-0",
           )}

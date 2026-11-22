@@ -92,7 +92,7 @@ const LyricsRenderer = memo(function LyricsRenderer({
       className="SpicyLyricsScrollContainer data-lyrics-scroll"
       data-lyrics-type="Syllable"
       style={{
-        paddingTop: "35%",
+        paddingTop: "24px",
         paddingBottom: "35%",
       }}
     >
@@ -104,7 +104,7 @@ const LyricsRenderer = memo(function LyricsRenderer({
           }}
           onClick={() => onSeek(source.StartTime * 1000)}
           className={[
-            "line",
+            "line relative isolate overflow-hidden rounded-xl",
             background ? "bg-line" : "",
             oppositeAligned ? "OppositeAligned" : "",
           ]

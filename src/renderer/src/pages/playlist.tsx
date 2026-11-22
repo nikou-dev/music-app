@@ -62,7 +62,14 @@ type SortOption =
 
 type Track = Pick<
   LikedTrack,
-  "id" | "title" | "artist" | "album" | "cover" | "dateAdded" | "duration"
+  | "id"
+  | "title"
+  | "artist"
+  | "album"
+  | "albumId"
+  | "cover"
+  | "dateAdded"
+  | "duration"
 >;
 
 const sortLabels: Record<SortOption, string> = {
@@ -116,6 +123,8 @@ export default function PlaylistPage({ setCurrentPage }: PlaylistPageType) {
     deletePlaylist,
     removeTrackFromPlaylist,
     addTrackToPlaylist,
+    setOpenAlbumId,
+    setOpenArtistId,
   } = useContent();
 
   const [playlist, setPlaylist] = useState<StoredPlaylist>();
@@ -619,17 +628,31 @@ export default function PlaylistPage({ setCurrentPage }: PlaylistPageType) {
 
                     <div className="min-w-0">
                       <button
-                        onClick={() => togglePlay(track.id)}
-                        className={`block max-w-full truncate text-left text-xs font-medium transition-colors hover:underline ${
+                        className={`block max-w-full truncate text-left text-xs font-medium transition-colors cursor-pointer hover:underline ${
                           isCurrentTrack || isPlaying
                             ? "text-[#fa9fa2]"
                             : "text-white/90"
                         }`}
+                        onClick={() => {
+                          if (track.albumId) {
+                            setOpenAlbumId(track.albumId);
+                            setCurrentPage("album");
+                          } else {
+                            setOpenArtistId(track.artist);
+                            setCurrentPage("artist");
+                          }
+                        }}
                       >
                         {track.title}
                       </button>
 
-                      <span className="block truncate text-[11px] text-white/50">
+                      <span
+                        className="block truncate text-[11px] text-white/50 hover:underline cursor-pointer"
+                        onClick={() => {
+                          setOpenArtistId(track.artist);
+                          setCurrentPage("artist");
+                        }}
+                      >
                         {track.artist}
                       </span>
                     </div>
