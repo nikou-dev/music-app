@@ -29,6 +29,7 @@ let spotifyAccessTokenExpiresAt = 0;
 
 let spotifyServer: Server | null = null;
 
+let mainWindow: BrowserWindow | null = null;
 let lyricsWindow: BrowserWindow | null = null;
 
 function createLyricsWindow(): void {
@@ -37,6 +38,8 @@ function createLyricsWindow(): void {
     lyricsWindow.focus();
     return;
   }
+
+  mainWindow?.hide();
 
   lyricsWindow = new BrowserWindow({
     width: 420,
@@ -68,13 +71,12 @@ function createLyricsWindow(): void {
   lyricsWindow.on("closed", () => {
     lyricsWindow = null;
 
-    BrowserWindow.getAllWindows()
-      .find(
-        (window) =>
-          !window.isDestroyed() &&
-          window.webContents.getURL().includes("window=") === false,
-      )
-      ?.webContents.send("playback:refresh");
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.show();
+      mainWindow.focus();
+
+      mainWindow.webContents.send("playback:refresh");
+    }
   });
 
   if (is.dev && process.env["ELECTRON_RENDERER_URL"]) {
@@ -93,7 +95,7 @@ function createLyricsWindow(): void {
 
 function createWindow(): void {
   // Create the browser window.
-  const mainWindow = new BrowserWindow({
+  mainWindow = new BrowserWindow({
     width: 1200,
     height: 800,
     show: true,
@@ -116,14 +118,17 @@ function createWindow(): void {
   });
 
   mainWindow.on("ready-to-show", () => {
+    if (!mainWindow) return;
     mainWindow.show();
   });
 
   mainWindow.on("maximize", () => {
+    if (!mainWindow) return;
     mainWindow.webContents.send("window:maximize");
   });
 
   mainWindow.on("unmaximize", () => {
+    if (!mainWindow) return;
     mainWindow.webContents.send("window:unmaximize");
   });
 
