@@ -46,21 +46,12 @@ export function PlayerFooter({
   onNext,
   onPrevious,
 }: PlayerFooterProps) {
-  const { track, isLiked, toggleLike, spotify, lyrics } = usePlayback();
+  const { track, isLiked, toggleLike, spotify, nextInQueue, previousInQueue } =
+    usePlayback();
 
   const liked = track ? isLiked(track.id) : false;
 
-  const {
-    isReady,
-    state,
-    volume,
-    pause,
-    resume,
-    nextTrack,
-    previousTrack,
-    setVolume,
-    seek,
-  } = spotify;
+  const { isReady, state, volume, pause, resume, setVolume, seek } = spotify;
 
   const [coverColor, setCoverColor] = useState("#241112");
 
@@ -130,7 +121,7 @@ export function PlayerFooter({
       return;
     }
 
-    void nextTrack().catch(console.error);
+    void nextInQueue();
   };
 
   const handlePrevious = () => {
@@ -139,7 +130,7 @@ export function PlayerFooter({
       return;
     }
 
-    void previousTrack().catch(console.error);
+    void previousInQueue();
   };
 
   const handleProgressChange = (value: number[]) => {

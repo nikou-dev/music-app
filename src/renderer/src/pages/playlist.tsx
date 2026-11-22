@@ -106,16 +106,14 @@ interface PlaylistPageType {
 
 export default function PlaylistPage({ setCurrentPage }: PlaylistPageType) {
   const playbackLock = useRef(false);
-  const requestedTrackId = useRef<string | null>(null);
 
   const {
-    track,
     spotify,
     likedTracks,
     toggleLike,
-    setPlayingPlaylistId,
     playingPlaylistId,
     isLiked,
+    playQueue,
   } = usePlayback();
   const {
     openPlaylistId,
@@ -262,37 +260,11 @@ export default function PlaylistPage({ setCurrentPage }: PlaylistPageType) {
     playbackLock.current = true;
 
     try {
-      if (!trackId) {
-        if (playingPlaylistId === openPlaylistId && track?.id) {
-          if (spotify.state?.paused) {
-            await spotify.resume();
-          } else {
-            await spotify.pause();
-          }
-
-          return;
-        }
-
-        const firstTrack = tracks[0];
-
-        if (!firstTrack || !openPlaylistId) return;
-
-        requestedTrackId.current = firstTrack.id;
-        setPlayingPlaylistId(openPlaylistId);
-
-        await spotify.playTrack(firstTrack.id);
-
-        return;
-      }
+      const currentTrackId = spotify.state?.track_window.current_track.id;
 
       const isSamePlaylist = playingPlaylistId === openPlaylistId;
 
-      const currentTrackId = spotify.state?.track_window.current_track.id;
-
-      const isSameTrack =
-        currentTrackId === trackId || requestedTrackId.current === trackId;
-
-      if (isSamePlaylist && isSameTrack) {
+      if (!trackId && isSamePlaylist && currentTrackId) {
         if (spotify.state?.paused) {
           await spotify.resume();
         } else {
@@ -302,10 +274,25 @@ export default function PlaylistPage({ setCurrentPage }: PlaylistPageType) {
         return;
       }
 
-      requestedTrackId.current = trackId;
-      setPlayingPlaylistId(openPlaylistId);
+      if (trackId && isSamePlaylist && currentTrackId === trackId) {
+        if (spotify.state?.paused) {
+          await spotify.resume();
+        } else {
+          await spotify.pause();
+        }
 
-      await spotify.playTrack(trackId);
+        return;
+      }
+
+      const startIndex = trackId
+        ? tracks.findIndex((item) => item.id === trackId)
+        : 0;
+
+      if (startIndex < 0 || !tracks.length || !openPlaylistId) {
+        return;
+      }
+
+      await playQueue(tracks, startIndex, openPlaylistId);
     } catch (error) {
       console.error("Playlist playback error:", error);
     } finally {

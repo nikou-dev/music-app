@@ -1,7 +1,9 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -32,6 +34,18 @@ export interface Track {
 
 export interface LikedTrack extends Track {}
 
+interface PlaybackQueueState {
+  tracks: Track[];
+  index: number;
+  playlistId: string | null;
+}
+
+interface SavedQueue {
+  tracks: Track[];
+  index: number;
+  playlistId: string | null;
+}
+
 interface CachedLyrics {
   lyrics: LyricsBody;
   cachedAt: number;
@@ -57,6 +71,25 @@ interface PlaybackContextType {
   resetSettings: () => void;
 
   spotify: ReturnType<typeof useSpotifyPlayer>;
+
+  queue: Track[];
+  queueIndex: number;
+  queuePlaylistId: string | null;
+
+  playQueue: (
+    tracks: Track[],
+    startIndex?: number,
+    playlistId?: string | null,
+  ) => Promise<void>;
+
+  nextInQueue: () => Promise<void>;
+  previousInQueue: () => Promise<void>;
+
+  addToQueue: (track: Track) => void;
+  playNext: (track: Track) => void;
+  removeFromQueue: (index: number) => void;
+  clearQueue: () => void;
+  shuffleQueue: () => void;
 }
 
 const PlaybackContext = createContext<PlaybackContextType | null>(null);
@@ -65,8 +98,38 @@ interface PlaybackProviderProps {
   children: ReactNode;
 }
 
+const QUEUE_STORAGE_KEY = "playback_queue";
 const LYRICS_CACHE_KEY = "lyrics_cache";
 const LYRICS_CACHE_DURATION = 30 * 24 * 60 * 60 * 1000;
+
+function getSavedQueue(): PlaybackQueueState {
+  try {
+    const stored = localStorage.getItem(QUEUE_STORAGE_KEY);
+
+    if (!stored) {
+      return { tracks: [], index: -1, playlistId: null };
+    }
+
+    const parsed: SavedQueue = JSON.parse(stored);
+
+    if (
+      !Array.isArray(parsed.tracks) ||
+      !Number.isInteger(parsed.index) ||
+      parsed.index < 0 ||
+      parsed.index >= parsed.tracks.length
+    ) {
+      return { tracks: [], index: -1, playlistId: null };
+    }
+
+    return {
+      tracks: parsed.tracks,
+      index: parsed.index,
+      playlistId: parsed.playlistId ?? null,
+    };
+  } catch {
+    return { tracks: [], index: -1, playlistId: null };
+  }
+}
 
 function isLyricsBody(value: unknown): value is LyricsBody {
   if (typeof value !== "object" || value === null) {
@@ -142,6 +205,22 @@ function saveCachedLyrics(trackId: string, lyrics: LyricsBody): void {
 export function PlaybackProvider({ children }: PlaybackProviderProps) {
   const spotify = useSpotifyPlayer();
 
+  const previousPlaybackRef = useRef<{
+    trackId: string | null;
+    position: number;
+    paused: boolean;
+  }>({
+    trackId: null,
+    position: 0,
+    paused: true,
+  });
+
+  const [queueState, setQueueState] =
+    useState<PlaybackQueueState>(getSavedQueue);
+
+  const pendingTrackIdRef = useRef<string | null>(null);
+  const completedIndexRef = useRef<number>(-1);
+
   const [track, setTrack] = useState<Track | null>(null);
 
   const [lyrics, setLyrics] = useState<LyricsBody | null>(null);
@@ -179,6 +258,16 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
       return [];
     }
   });
+
+  useEffect(() => {
+    const savedQueue: SavedQueue = {
+      tracks: queueState.tracks,
+      index: queueState.index,
+      playlistId: queueState.playlistId,
+    };
+
+    localStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(savedQueue));
+  }, [queueState]);
 
   useEffect(() => {
     return window.electronAPI.playback.onRefresh(() => {
@@ -259,6 +348,104 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
     setLyricsError(null);
     setLyricsLoading(false);
   }, [track?.id]);
+
+  // Synchronize queue index with Spotify playback.
+  useEffect(() => {
+    const currentTrackId = spotify.state?.track_window.current_track.id;
+
+    if (!currentTrackId) return;
+
+    // Wait for a requested track to become active.
+    if (pendingTrackIdRef.current) {
+      if (pendingTrackIdRef.current === currentTrackId) {
+        pendingTrackIdRef.current = null;
+      }
+
+      return;
+    }
+
+    const index = queueState.tracks.findIndex(
+      (item) => item.id === currentTrackId,
+    );
+
+    if (index !== -1 && index !== queueState.index) {
+      setQueueState((previous) => ({
+        ...previous,
+        index,
+      }));
+    }
+  }, [spotify.state, queueState.tracks, queueState.index]);
+
+  const nextInQueue = useCallback(async () => {
+    if (queueState.tracks.length === 0) return;
+
+    const nextIndex = (queueState.index + 1) % queueState.tracks.length;
+    const nextTrack = queueState.tracks[nextIndex];
+
+    completedIndexRef.current = -1;
+    pendingTrackIdRef.current = nextTrack.id;
+
+    setQueueState((previous) => ({
+      ...previous,
+      index: nextIndex,
+    }));
+
+    await spotify.playTrack(nextTrack.id);
+  }, [queueState, spotify]);
+
+  const previousInQueue = useCallback(async () => {
+    if (queueState.tracks.length === 0) return;
+
+    const previousIndex =
+      (queueState.index - 1 + queueState.tracks.length) %
+      queueState.tracks.length;
+
+    const previousTrack = queueState.tracks[previousIndex];
+
+    completedIndexRef.current = -1;
+    pendingTrackIdRef.current = previousTrack.id;
+
+    setQueueState((previous) => ({
+      ...previous,
+      index: previousIndex,
+    }));
+
+    await spotify.playTrack(previousTrack.id);
+  }, [queueState, spotify]);
+
+  // Automatically advance when the current track finishes.
+  useEffect(() => {
+    const state = spotify.state;
+
+    if (!state || queueState.index < 0) return;
+    if (queueState.tracks.length === 0) return;
+
+    const currentTrackId = state.track_window.current_track.id;
+    const previous = previousPlaybackRef.current;
+
+    const sameTrack = previous.trackId === currentTrackId;
+
+    const reachedEnd =
+      sameTrack &&
+      !previous.paused &&
+      state.paused &&
+      previous.position >= state.duration - 1500;
+
+    previousPlaybackRef.current = {
+      trackId: currentTrackId,
+      position: state.position,
+      paused: state.paused,
+    };
+
+    if (!reachedEnd) return;
+    if (completedIndexRef.current === queueState.index) return;
+
+    completedIndexRef.current = queueState.index;
+
+    void nextInQueue().catch((error) => {
+      console.error("Failed to advance playback queue:", error);
+    });
+  }, [spotify.state, queueState.index, queueState.tracks.length, nextInQueue]);
 
   // Fetch lyrics when the current track starts playing.
   useEffect(() => {
@@ -377,6 +564,111 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
     setSettings(DEFAULT_SETTINGS);
   };
 
+  const playQueue = async (
+    tracks: Track[],
+    startIndex = 0,
+    playlistId: string | null = null,
+  ) => {
+    if (!tracks.length) return;
+
+    if (startIndex < 0 || startIndex >= tracks.length) {
+      return;
+    }
+
+    const selectedTrack = tracks[startIndex];
+
+    completedIndexRef.current = -1;
+    pendingTrackIdRef.current = selectedTrack.id;
+
+    setQueueState({
+      tracks,
+      index: startIndex,
+      playlistId,
+    });
+
+    setPlayingPlaylistId(playlistId);
+
+    try {
+      await spotify.playTrack(selectedTrack.id);
+    } catch (error) {
+      pendingTrackIdRef.current = null;
+      throw error;
+    }
+  };
+
+  const addToQueue = (track: Track) => {
+    setQueueState((previous) => ({
+      ...previous,
+      tracks: [...previous.tracks, track],
+    }));
+  };
+
+  const playNext = (track: Track) => {
+    setQueueState((previous) => {
+      const insertIndex = previous.index + 1;
+
+      const tracks = [...previous.tracks];
+
+      tracks.splice(insertIndex, 0, track);
+
+      return {
+        ...previous,
+        tracks,
+      };
+    });
+  };
+
+  const removeFromQueue = (index: number) => {
+    setQueueState((previous) => {
+      if (index < 0 || index >= previous.tracks.length) {
+        return previous;
+      }
+
+      // Don't remove the currently playing track.
+      if (index === previous.index) {
+        return previous;
+      }
+
+      const tracks = previous.tracks.filter(
+        (_, trackIndex) => trackIndex !== index,
+      );
+
+      return {
+        ...previous,
+        tracks,
+      };
+    });
+  };
+
+  const clearQueue = () => {
+    setQueueState((previous) => ({
+      ...previous,
+      tracks: previous.tracks.slice(0, previous.index + 1),
+    }));
+  };
+
+  const shuffleQueue = () => {
+    setQueueState((previous) => {
+      if (previous.index < 0) return previous;
+
+      const tracks = [...previous.tracks];
+
+      // Shuffle only upcoming tracks.
+      const upcoming = tracks.slice(previous.index + 1);
+
+      for (let i = upcoming.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+
+        [upcoming[i], upcoming[j]] = [upcoming[j], upcoming[i]];
+      }
+
+      return {
+        ...previous,
+        tracks: [...tracks.slice(0, previous.index + 1), ...upcoming],
+      };
+    });
+  };
+
   return (
     <PlaybackContext.Provider
       value={{
@@ -393,6 +685,20 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
         settings,
         updateSettings,
         resetSettings,
+
+        queue: queueState.tracks,
+        queueIndex: queueState.index,
+        queuePlaylistId: queueState.playlistId,
+
+        playQueue,
+        nextInQueue,
+        previousInQueue,
+        addToQueue,
+        playNext,
+        removeFromQueue,
+        clearQueue,
+        shuffleQueue,
+
         spotify,
       }}
     >
