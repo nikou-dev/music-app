@@ -14,15 +14,12 @@ import { PlaybackProvider, usePlayback } from "@/contexts/playbackContext";
 import HomePage from "./pages/home";
 import PlaylistPage from "./pages/playlist";
 
-import {
-  ContentProvider,
-  PageType,
-  useContent,
-} from "./contexts/contentProvider";
+import { ContentProvider, useContent } from "./contexts/contentProvider";
 import SettingsPage from "./pages/settings";
 
 import { PictureInPictureWindow } from "./components/main/pictureInPicture";
 import { LyricsPage } from "./pages/lyrics";
+import { FullscreenPage } from "./components/main/fullscreen";
 
 const testRecents = [
   {
@@ -209,6 +206,8 @@ function AppContent(): JSX.Element {
                 <SettingsPage />
               ) : currentPage === "lyrics" ? (
                 <LyricsPage />
+              ) : currentPage === "fullscreen" ? (
+                <FullscreenPage />
               ) : null}
             </div>
             <PlaybackSidebar />

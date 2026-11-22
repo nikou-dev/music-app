@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 
 import { usePlayback } from "@/contexts/playbackContext";
-import { PageType, useContent } from "@/contexts/contentProvider";
+import { useContent } from "@/contexts/contentProvider";
 
 import { getCoverColor } from "@/lib/cover-color";
 
@@ -360,6 +360,14 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
           variant="ghost"
           size="icon"
           className="size-8 rounded-sm text-white/70 hover:bg-white/10 hover:text-white"
+          onClick={() => {
+            void document.documentElement
+              .requestFullscreen()
+              .then(() => {
+                setCurrentPage("fullscreen");
+              })
+              .catch(console.error);
+          }}
         >
           <Expand className="size-[17px]" />
         </Button>

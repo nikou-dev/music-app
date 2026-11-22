@@ -100,8 +100,6 @@ function formatDate(date: string) {
 }
 
 export default function PlaylistPage() {
-  const { setCurrentPage } = useContent();
-
   const playbackLock = useRef(false);
 
   const {
@@ -120,6 +118,7 @@ export default function PlaylistPage() {
     addTrackToPlaylist,
     setOpenAlbumId,
     setOpenArtistId,
+    setCurrentPage,
   } = useContent();
 
   const [playlist, setPlaylist] = useState<StoredPlaylist>();
@@ -152,7 +151,12 @@ export default function PlaylistPage() {
     return [];
   };
 
-  // Load playlist tracks whenever the selected playlist changes.
+  useEffect(() => {
+    if (!openPlaylistId) {
+      setCurrentPage("home");
+    }
+  }, [openPlaylistId, setCurrentPage]);
+
   // Load tracks whenever the selected playlist or its data changes.
   useEffect(() => {
     let cancelled = false;

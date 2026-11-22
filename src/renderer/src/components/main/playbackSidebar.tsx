@@ -112,15 +112,18 @@ export function PlaybackSidebar() {
     setCurrentPage("artist");
   };
 
-  const wasOnLyricsPage = useRef(currentPage === "lyrics");
+  const previousPage = useRef(currentPage);
 
   useEffect(() => {
     const returnedFromLyricsPage =
-      wasOnLyricsPage.current && currentPage !== "lyrics";
+      previousPage.current === "lyrics" && currentPage !== "lyrics";
 
-    wasOnLyricsPage.current = currentPage === "lyrics";
+    const returnedFromFullscreen =
+      previousPage.current === "fullscreen" && currentPage !== "fullscreen";
 
-    if (returnedFromLyricsPage) {
+    previousPage.current = currentPage;
+
+    if (returnedFromLyricsPage || returnedFromFullscreen) {
       updateSync();
     }
   }, [currentPage]);

@@ -1,4 +1,10 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 
 import type { Track } from "@/contexts/playbackContext";
 
@@ -16,12 +22,15 @@ import {
 
 export type PageType =
   | "home"
+  | "fullscreen"
   | "discover"
   | "artist"
   | "playlist"
   | "album"
   | "lyrics"
   | "settings";
+
+const OPEN_PLAYLIST_STORAGE_KEY = "openPlaylistId";
 
 interface ContentContextType {
   openPlaylistId: string | null;
@@ -53,15 +62,30 @@ interface ContentProviderProps {
 }
 
 export function ContentProvider({ children }: ContentProviderProps) {
-  const [openPlaylistId, setOpenPlaylistId] = useState<string | null>(null);
+  const [openPlaylistId, setOpenPlaylistIdState] = useState<string | null>(() =>
+    localStorage.getItem(OPEN_PLAYLIST_STORAGE_KEY),
+  );
+
   const [openAlbumId, setOpenAlbumId] = useState<string | null>(null);
   const [openArtistId, setOpenArtistId] = useState<string | null>(null);
 
-  const [currentPage, setCurrentPage] = useState<PageType>("home");
+  const [currentPage, setCurrentPage] = useState<PageType>(() =>
+    openPlaylistId ? "playlist" : "home",
+  );
 
   const [playlists, setPlaylists] = useState<StoredPlaylist[]>(() =>
     getPlaylists(),
   );
+
+  const setOpenPlaylistId = (id: string | null) => {
+    setOpenPlaylistIdState(id);
+
+    if (id) {
+      localStorage.setItem(OPEN_PLAYLIST_STORAGE_KEY, id);
+    } else {
+      localStorage.removeItem(OPEN_PLAYLIST_STORAGE_KEY);
+    }
+  };
 
   const createPlaylist = (name: string): boolean => {
     const updatedPlaylists = storageCreatePlaylist(name);
