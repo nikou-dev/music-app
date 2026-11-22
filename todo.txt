@@ -1,22 +1,14 @@
-fix pip page hide right on open
-
-lyrics card in playback sidebar instead of full view. credit button that shows context on hover that includes the spicylyrics credit for who uploaded it
-
-say remove from playlist if already on playlist on search item add to playlist menu
-
-add context menu in playlist (other than liked songs) to remove from playlist and add/remove to/from liked songs
-(will fix issue if using context outside liked songs they appear when going to liked songs tab)
-
-Better playing indicator in search
+queue system to get playlists to actually work
 
 next song card (small card bottom left over footer) (setting to turn it on/off default enabled)
+
+indicate if already on playlist (maybe style destrutive or make it grayed out) in add to playlist context with search
+
+Better playing indicator in search
 
 Pages:
 - Artist
 - Album
 
-- Playback sidebar
-
 Later:
 - Discover
-- Settings

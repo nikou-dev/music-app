@@ -1,9 +1,24 @@
 import { useEffect, useState } from "react";
 
-import { ChevronDown, ChevronsUpDown, PanelRightClose } from "lucide-react";
-
 import { cn } from "@/lib/utils";
+
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+
+import {
+  ChevronDown,
+  ChevronsUpDown,
+  ExternalLink,
+  Info,
+  User,
+} from "lucide-react";
 
 import { usePlayback } from "@/contexts/playbackContext";
 
@@ -17,7 +32,14 @@ interface PlaybackSidebarType {
 }
 
 export function PlaybackSidebar({ setCurrentPage }: PlaybackSidebarType) {
-  const { lyrics, lyricsLoading, lyricsError, spotify, track } = usePlayback();
+  const {
+    lyrics,
+    lyrics_uploader,
+    lyricsLoading,
+    lyricsError,
+    spotify,
+    track,
+  } = usePlayback();
   const { setOpenAlbumId, setOpenArtistId } = useContent();
 
   const [isOpen, setIsOpen] = useState(
@@ -125,17 +147,91 @@ export function PlaybackSidebar({ setCurrentPage }: PlaybackSidebarType) {
           </h2>
 
           <div className="flex items-center gap-1.5">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-9 rounded-full border border-white/20 bg-white/[0.06] text-white/90 hover:bg-white/15 hover:text-white"
-              onClick={() => {
-                setCurrentPage("lyrics");
-              }}
-              title="Collapse lyrics"
-            >
-              <PanelRightClose size={16} />
-            </Button>
+            <Dialog>
+              <DialogTrigger className="flex items-center justify-center size-9 rounded-full border border-white/20 bg-white/[0.06] text-white/90 hover:bg-white/15 hover:text-white">
+                <Info size={16} />
+              </DialogTrigger>
+
+              <DialogContent
+                className="bg-black/20 backdrop-blur-xl"
+                style={{ borderRadius: "1rem" }}
+              >
+                <DialogHeader>
+                  <DialogTitle>Lyrics Provided By</DialogTitle>
+                  <DialogDescription>
+                    {lyrics_uploader?.source ?? "Unknown source"}
+                  </DialogDescription>
+                </DialogHeader>
+
+                <div className="space-y-4">
+                  {lyrics_uploader?.source === "spicy_lyrics" && (
+                    <>
+                      {(
+                        [
+                          {
+                            label: "Uploaded by",
+                            user: lyrics_uploader.UploadAttribution.Uploader,
+                          },
+                          {
+                            label: "Lyrics by",
+                            user: lyrics_uploader.UploadAttribution.Maker,
+                          },
+                        ] as const
+                      ).map(({ label, user }) => (
+                        <div
+                          key={label}
+                          className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3"
+                        >
+                          <div className="size-12 shrink-0 overflow-hidden rounded-full border border-white/10 bg-white/5">
+                            {user.avatar ? (
+                              <img
+                                src={user.avatar}
+                                alt={user.username}
+                                className="size-full object-cover"
+                              />
+                            ) : (
+                              <div className="flex size-full items-center justify-center text-white/40">
+                                <User size={20} />
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs text-muted-foreground">
+                              {label}
+                            </p>
+                            <p className="truncate font-medium text-white">
+                              {user.username}
+                            </p>
+                            <p className="truncate text-xs text-muted-foreground">
+                              ID: {user.id}
+                            </p>
+                          </div>
+
+                          {user.url && (
+                            <a
+                              href={user.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`View ${user.username}'s profile`}
+                              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-white/70 transition-colors hover:bg-white/15 hover:text-white"
+                            >
+                              <ExternalLink size={15} />
+                            </a>
+                          )}
+                        </div>
+                      ))}
+                    </>
+                  )}
+
+                  {!lyrics_uploader && (
+                    <p className="text-sm text-muted-foreground">
+                      No contributor information available.
+                    </p>
+                  )}
+                </div>
+              </DialogContent>
+            </Dialog>
 
             <Button
               variant="ghost"

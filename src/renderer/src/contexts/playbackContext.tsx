@@ -8,7 +8,7 @@ import {
 
 import { useSpotifyPlayer } from "@/hooks/useSpotifyPlayer";
 
-import type { LyricsBody } from "@/types/lyrics";
+import type { LyricsBody, LyricsUploader } from "@/types/lyrics";
 
 import {
   DEFAULT_SETTINGS,
@@ -41,6 +41,7 @@ interface PlaybackContextType {
   track: Track | null;
 
   lyrics: LyricsBody | null;
+  lyrics_uploader: LyricsUploader | null;
   lyricsLoading: boolean;
   lyricsError: string | null;
 
@@ -144,6 +145,9 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
   const [track, setTrack] = useState<Track | null>(null);
 
   const [lyrics, setLyrics] = useState<LyricsBody | null>(null);
+  const [lyricsUploader, setLyricsUploader] = useState<LyricsUploader | null>(
+    null,
+  );
   const [lyricsLoading, setLyricsLoading] = useState(false);
   const [lyricsError, setLyricsError] = useState<string | null>(null);
 
@@ -251,6 +255,7 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
   // Clear lyrics when the current track changes.
   useEffect(() => {
     setLyrics(null);
+    setLyricsUploader(null);
     setLyricsError(null);
     setLyricsLoading(false);
   }, [track?.id]);
@@ -269,12 +274,38 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
 
     if (cachedLyrics) {
       setLyrics(cachedLyrics);
+      setLyricsUploader(getLyricsUploader(cachedLyrics));
       setLyricsLoading(false);
       setLyricsError(null);
       return;
     }
 
     const controller = new AbortController();
+
+    function getLyricsUploader(lyrics: LyricsBody): LyricsUploader | null {
+      if (!("source" in lyrics) || !lyrics.source) {
+        return null;
+      }
+
+      if (lyrics.source === "spicy_lyrics") {
+        if (!("UploadAttribution" in lyrics) || !lyrics.UploadAttribution) {
+          return null;
+        }
+
+        return {
+          source: "spicy_lyrics",
+          UploadAttribution: lyrics.UploadAttribution,
+        };
+      }
+
+      if (lyrics.source === "apple_music" || lyrics.source === "spotify") {
+        return {
+          source: lyrics.source,
+        };
+      }
+
+      return null;
+    }
 
     const fetchLyrics = async () => {
       setLyricsLoading(true);
@@ -290,7 +321,9 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
         const result = response.Body;
 
         saveCachedLyrics(trackId, result);
+
         setLyrics(result);
+        setLyricsUploader(getLyricsUploader(result));
       } catch (error) {
         if (error instanceof Error && error.name === "AbortError") {
           return;
@@ -349,6 +382,7 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
       value={{
         track,
         lyrics,
+        lyrics_uploader: lyricsUploader,
         lyricsLoading,
         lyricsError,
         likedTracks,
