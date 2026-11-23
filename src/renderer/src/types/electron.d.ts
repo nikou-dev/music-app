@@ -27,6 +27,12 @@ declare global {
           playlistId: string,
         ) => Promise<Omit<StoredPlaylist, "id">>;
         getAlbum: (albumId: string) => Promise<SpotifyAlbumDetails>;
+        getArtist: (artistId: string) => Promise<SpotifyArtist>;
+        getArtistAlbums: (artistId: string) => Promise<SpotifyArtistAlbum[]>;
+        getArtistTracks: (
+          artistId: string,
+          artistName: string,
+        ) => Promise<Track[]>;
       };
       lyrics: {
         fetch: (trackId: string) => Promise<LyricsResponse | null>;

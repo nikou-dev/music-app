@@ -21,6 +21,7 @@ import { ContentProvider, useContent } from "./contexts/contentProvider";
 
 import { PictureInPictureWindow } from "./components/main/pictureInPicture";
 import { FullscreenPage } from "./components/main/fullscreen";
+import { ArtistPage } from "./pages/artist";
 
 const testRecents = [
   {
@@ -211,6 +212,8 @@ function AppContent(): JSX.Element {
                 <FullscreenPage />
               ) : currentPage === "album" ? (
                 <AlbumPage />
+              ) : currentPage === "artist" ? (
+                <ArtistPage />
               ) : null}
             </div>
             <PlaybackSidebar />

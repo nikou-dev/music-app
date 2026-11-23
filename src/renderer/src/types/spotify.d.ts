@@ -107,6 +107,27 @@ declare global {
     uri: string;
   }
 
+  export interface SpotifyArtist {
+    id: string;
+    name: string;
+    image: string;
+    followers: number;
+    genres: string[];
+    spotifyUri: string;
+    spotifyUrl: string;
+  }
+
+  export interface SpotifyArtistAlbum {
+    id: string;
+    name: string;
+    type: string;
+    releaseDate: string;
+    totalTracks: number;
+    cover: string;
+    artist: string;
+    artistId: string;
+  }
+
   export interface SpotifyAlbumDetails {
     id: string;
     name: string;

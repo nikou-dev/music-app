@@ -8,6 +8,9 @@ import {
   deleteSpotifyRefreshToken,
   refreshSpotifySession,
   getSpotifyAlbum,
+  getSpotifyArtist,
+  getSpotifyArtistAlbums,
+  getSpotifyArtistTracks,
 } from "../services/spotify.service";
 
 import { spotifySession } from "../services/session.service";
@@ -99,5 +102,40 @@ export async function getAlbum(
     spotifySession.accessToken,
     spotifySession.expiresAt,
     albumId,
+  );
+}
+
+export async function getArtist(
+  _event: Electron.IpcMainInvokeEvent,
+  artistId: string,
+) {
+  return getSpotifyArtist(
+    spotifySession.accessToken,
+    spotifySession.expiresAt,
+    artistId,
+  );
+}
+
+export async function getArtistAlbums(
+  _event: Electron.IpcMainInvokeEvent,
+  artistId: string,
+) {
+  return getSpotifyArtistAlbums(
+    spotifySession.accessToken,
+    spotifySession.expiresAt,
+    artistId,
+  );
+}
+
+export async function getArtistTracks(
+  _event: Electron.IpcMainInvokeEvent,
+  artistId: string,
+  artistName: string,
+) {
+  return getSpotifyArtistTracks(
+    spotifySession.accessToken,
+    spotifySession.expiresAt,
+    artistId,
+    artistName,
   );
 }

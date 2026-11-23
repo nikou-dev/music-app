@@ -24,6 +24,7 @@ export interface Track {
   id: string;
   title: string;
   artist: string;
+  artistIds: string[];
   cover: string;
   duration: number;
   album: string;
@@ -363,6 +364,9 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
       id: currentTrack.id,
       title: currentTrack.name,
       artist: currentTrack.artists.map((artist) => artist.name).join(", "),
+      artistIds: currentTrack.artists.map((artist: any) =>
+        artist.uri.replace("spotify:artist:", ""),
+      ),
       cover: currentTrack.album.images[0]?.url ?? "",
       spotifyUri: currentTrack.uri,
       duration: state.duration,

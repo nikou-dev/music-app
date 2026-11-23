@@ -64,6 +64,7 @@ type Track = Pick<
   | "id"
   | "title"
   | "artist"
+  | "artistIds"
   | "album"
   | "albumId"
   | "cover"
@@ -623,7 +624,12 @@ export default function PlaylistPage() {
                             setOpenAlbumId(track.albumId);
                             setCurrentPage("album");
                           } else {
-                            setOpenArtistId(track.artist);
+                            if (
+                              !track?.artistIds ||
+                              track.artistIds.length === 0
+                            )
+                              return;
+                            setOpenArtistId(track?.artistIds[0]);
                             setCurrentPage("artist");
                           }
                         }}
@@ -634,7 +640,9 @@ export default function PlaylistPage() {
                       <span
                         className="block truncate text-[11px] text-white/50 hover:underline cursor-pointer"
                         onClick={() => {
-                          setOpenArtistId(track.artist);
+                          if (!track?.artistIds || track.artistIds.length === 0)
+                            return;
+                          setOpenArtistId(track?.artistIds[0]);
                           setCurrentPage("artist");
                         }}
                       >
@@ -651,7 +659,9 @@ export default function PlaylistPage() {
                         setOpenAlbumId(track.albumId);
                         setCurrentPage("album");
                       } else {
-                        setOpenArtistId(track.artist);
+                        if (!track?.artistIds || track.artistIds.length === 0)
+                          return;
+                        setOpenArtistId(track?.artistIds[0]);
                         setCurrentPage("artist");
                       }
                     }}

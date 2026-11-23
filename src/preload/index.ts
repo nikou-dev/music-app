@@ -29,6 +29,12 @@ const customElectronAPI = {
       ipcRenderer.invoke("spotify:get-playlist", playlistId),
     getAlbum: (albumId: string) =>
       ipcRenderer.invoke("spotify:get-album", albumId),
+    getArtist: (artistId: string) =>
+      ipcRenderer.invoke("spotify:get-artist", artistId),
+    getArtistAlbums: (artistId: string) =>
+      ipcRenderer.invoke("spotify:get-artist-albums", artistId),
+    getArtistTracks: (artistId: string, artistName: string) =>
+      ipcRenderer.invoke("spotify:get-artist-tracks", artistId, artistName),
   },
 
   lyrics: {

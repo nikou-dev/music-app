@@ -10,6 +10,9 @@ import {
   searchTracks,
   getPlaylist,
   getAlbum,
+  getArtist,
+  getArtistAlbums,
+  getArtistTracks,
 } from "../controllers/spotify.controller";
 
 export function registerSpotifyIpc() {
@@ -22,4 +25,7 @@ export function registerSpotifyIpc() {
   ipcMain.handle("spotify:search", searchTracks);
   ipcMain.handle("spotify:get-playlist", getPlaylist);
   ipcMain.handle("spotify:get-album", getAlbum);
+  ipcMain.handle("spotify:get-artist", getArtist);
+  ipcMain.handle("spotify:get-artist-albums", getArtistAlbums);
+  ipcMain.handle("spotify:get-artist-tracks", getArtistTracks);
 }

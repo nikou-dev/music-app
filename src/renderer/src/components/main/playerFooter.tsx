@@ -162,8 +162,9 @@ export function PlayerFooter({ onNext, onPrevious }: PlayerFooterProps) {
   };
 
   const openArtistPage = () => {
-    if (!track?.artist) return;
-    setOpenArtistId(track.artist);
+    console.log(track?.artistIds);
+    if (!track?.artistIds || track.artistIds.length === 0) return;
+    setOpenArtistId(track?.artistIds[0]);
     setCurrentPage("artist");
   };
 

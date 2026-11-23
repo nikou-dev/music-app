@@ -107,8 +107,8 @@ export function PlaybackSidebar() {
   };
 
   const openArtistPage = () => {
-    if (!track?.artist) return;
-    setOpenArtistId(track?.artist);
+    if (!track?.artistIds || track.artistIds.length === 0) return;
+    setOpenArtistId(track?.artistIds[0]);
     setCurrentPage("artist");
   };
 
