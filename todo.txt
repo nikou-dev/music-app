@@ -4,9 +4,5 @@ add to playlist: indicate if already on playlist (maybe style destrutive or make
 
 Better playing indicator in search
 
-Pages:
-- Artist
-- Album
-
 Later:
 - Discover
