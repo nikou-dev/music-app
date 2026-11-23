@@ -67,7 +67,9 @@ export default function HomePage({ recents }: HomePageProps) {
   const { track: playingTrack, spotify, setPlayingPlaylistId } = usePlayback();
 
   const [playCooldown, setPlayCooldown] = useState(false);
+
   const [showAllRecents, setShowAllRecents] = useState(false);
+  const [showAllPlaylists, setShowAllPlaylists] = useState(false);
 
   const prevRef = useRef<HTMLButtonElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
@@ -76,7 +78,7 @@ export default function HomePage({ recents }: HomePageProps) {
     if (item.type === "playlist") {
       if (item.id === "liked-songs") {
         return (
-          <LikedSongsCover className="mb-2 aspect-square w-full rounded-xl" />
+          <LikedSongsCover className="mb-2 aspect-square w-full rounded-xl max-h-[150px]" />
         );
       }
 
@@ -87,6 +89,7 @@ export default function HomePage({ recents }: HomePageProps) {
           playlistId={item.id}
           tracks={playlist?.tracks ?? []}
           className="mb-2 aspect-square w-full rounded-xl"
+          size={150}
         />
       );
     }
@@ -156,6 +159,29 @@ export default function HomePage({ recents }: HomePageProps) {
         // Handle song playback separately through your playback context.
         break;
     }
+  };
+
+  const selectPlaylist = (playlistId: string) => {
+    setOpenPlaylistId(playlistId);
+    setCurrentPage("playlist");
+  };
+
+  const renderPlaylistCover = (playlistId: string) => {
+    if (playlistId === "liked-songs") {
+      return (
+        <LikedSongsCover className="mb-2 aspect-square w-full rounded-xl" />
+      );
+    }
+
+    const playlist = playlists.find((item) => item.id === playlistId);
+
+    return (
+      <PlaylistCover
+        playlistId={playlistId}
+        tracks={playlist?.tracks ?? []}
+        className="mb-2 aspect-square w-full rounded-xl"
+      />
+    );
   };
 
   return (
@@ -319,58 +345,102 @@ export default function HomePage({ recents }: HomePageProps) {
       </section>
 
       {/* Your playlists */}
-      {/* <section>
-        <h2 className="mb-3 text-base font-bold tracking-tight text-[#e8dfe0]">
-          Your playlists
-        </h2>
+      <section className="mb-8 shrink-0">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-bold text-[#e8dfe0]">Your playlists</h2>
+
+          {playlists.length > 0 && (
+            <button
+              onClick={() => setShowAllPlaylists((current) => !current)}
+              className="flex items-center gap-1 text-xs font-semibold text-white/50 transition-colors hover:text-white"
+            >
+              {showAllPlaylists ? "Show less" : "Show all"}
+
+              {showAllPlaylists ? (
+                <ChevronUp size={14} />
+              ) : (
+                <ChevronDown size={14} />
+              )}
+            </button>
+          )}
+        </div>
 
         {playlists.length > 0 ? (
-          <motion.div
-            className="grid grid-cols-[repeat(auto-fill,minmax(150px,180px))] gap-2"
-            initial="hidden"
-            animate="visible"
-            variants={containerVariants}
-          >
-            {playlists.map((playlist) => (
-              <motion.button
-                key={playlist.id}
-                variants={cardVariants}
-                transition={cardTransition}
-                whileHover={{ y: -3 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={() =>
-                  onSelect?.({
-                    ...playlist,
-                    type: "playlist",
-                    subtitle: playlist.description || "Playlist",
-                  })
-                }
-                className="group min-w-0 rounded-xl border border-white/[0.07] bg-black/15 p-2 text-left transition-colors hover:bg-white/[0.06]"
+          showAllPlaylists ? (
+            <motion.div
+              key="playlists-grid"
+              className="grid grid-cols-[repeat(auto-fill,minmax(145px,164px))] gap-2"
+              initial="hidden"
+              animate="visible"
+              variants={containerVariants}
+            >
+              {playlists.map((playlist) => (
+                <motion.div
+                  key={playlist.id}
+                  variants={cardVariants}
+                  transition={cardTransition}
+                  whileHover={{ y: -3 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => selectPlaylist(playlist.id)}
+                  className="group min-w-0 cursor-pointer rounded-xl border border-white/[0.07] bg-black/15 p-2 text-left transition-colors hover:bg-white/[0.06]"
+                >
+                  {renderPlaylistCover(playlist.id)}
+
+                  <p className="truncate text-xs font-semibold text-[#e8dfe0]">
+                    {playlist.name}
+                  </p>
+
+                  <p className="mt-1 truncate min-h-8 text-[11px] text-white/55">
+                    {playlist.description || `By You`}
+                  </p>
+                </motion.div>
+              ))}
+            </motion.div>
+          ) : (
+            <div className="group/playlists relative">
+              <Swiper
+                modules={[FreeMode, Mousewheel, Navigation]}
+                freeMode
+                mousewheel={{
+                  forceToAxis: true,
+                  sensitivity: 0.7,
+                }}
+                slidesPerView="auto"
+                spaceBetween={8}
+                className="!overflow-visible"
               >
-                <img
-                  src={playlist.image || undefined}
-                  alt=""
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
-                  className="mb-2 aspect-square w-full rounded-xl bg-white/10 object-cover"
-                />
+                {playlists.map((playlist) => (
+                  <SwiperSlide key={playlist.id} className="!w-[164px]">
+                    <motion.div
+                      variants={cardVariants}
+                      transition={cardTransition}
+                      whileHover={{ y: -3 }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={() => selectPlaylist(playlist.id)}
+                      className="group min-w-0 cursor-pointer rounded-xl border border-white/[0.07] bg-black/15 p-2 text-left transition-colors hover:bg-white/[0.06]"
+                    >
+                      {renderPlaylistCover(playlist.id)}
 
-                <p className="truncate text-sm font-semibold text-[#e8dfe0]">
-                  {playlist.name}
-                </p>
+                      <p className="truncate text-xs font-semibold text-[#e8dfe0]">
+                        {playlist.name}
+                      </p>
 
-                <p className="mt-1 line-clamp-2 min-h-8 text-xs text-white/60">
-                  {playlist.description || `By ${playlist.creator || "You"}`}
-                </p>
-              </motion.button>
-            ))}
-          </motion.div>
+                      <p className="mt-1 line-clamp-2 min-h-8 text-[11px] text-white/55">
+                        {playlist.description ||
+                          `By ${playlist.creator || "You"}`}
+                      </p>
+                    </motion.div>
+                  </SwiperSlide>
+                ))}
+              </Swiper>
+            </div>
+          )
         ) : (
           <p className="py-8 text-center text-sm text-white/40">
             You haven't created any playlists yet
           </p>
         )}
-      </section> */}
+      </section>
     </div>
   );
 }
