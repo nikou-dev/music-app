@@ -48,7 +48,14 @@ import { PlaylistCover } from "@/components/main/playlistCover";
 
 type Track = Pick<
   LikedTrack,
-  "id" | "title" | "artist" | "album" | "albumId" | "cover" | "duration"
+  | "id"
+  | "title"
+  | "artist"
+  | "artistIds"
+  | "album"
+  | "albumId"
+  | "cover"
+  | "duration"
 >;
 
 interface SpotifyAlbumDetails {
@@ -106,6 +113,7 @@ export function AlbumPage() {
     addTrackToPlaylist,
     savedAlbums,
     toggleSavedAlbum,
+    addRecentlyPlayed,
   } = useContent();
 
   const [album, setAlbum] = useState<SpotifyAlbumDetails | null>(null);
@@ -234,7 +242,7 @@ export function AlbumPage() {
   const isPlaying = isCurrentAlbum && !spotify.state?.paused;
 
   const togglePlay = async (trackId?: string) => {
-    if (playbackLock.current || !openAlbumId) return;
+    if (playbackLock.current || !openAlbumId || !album) return;
 
     playbackLock.current = true;
 
@@ -266,6 +274,24 @@ export function AlbumPage() {
       if (startIndex < 0 || !tracks.length) return;
 
       await playQueue(tracks, startIndex, openAlbumId);
+
+      if (trackId) {
+        const track = tracks[startIndex];
+
+        addRecentlyPlayed({
+          id: track.id,
+          title: track.title,
+          image: track.cover || album.cover,
+          type: "song",
+        });
+      } else {
+        addRecentlyPlayed({
+          id: album.id,
+          title: album.name,
+          image: album.cover,
+          type: "album",
+        });
+      }
     } catch (error) {
       console.error("Album playback error:", error);
     } finally {

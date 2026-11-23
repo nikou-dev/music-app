@@ -9,31 +9,21 @@ import {
   ChevronRight,
   ChevronDown,
   ChevronUp,
+  Play,
 } from "lucide-react";
 
 import "swiper/css";
 import { Button } from "@/components/ui/button";
 
-interface HomeItem {
-  id: string;
-  name: string;
-  image: string;
-  type: "song" | "playlist" | "artist";
-  subtitle: string;
-}
+import { useContent, type RecentItem } from "@/contexts/contentProvider";
+import { usePlayback } from "@/contexts/playbackContext";
+import { cn } from "@/lib/utils";
 
-interface PlaylistItem {
-  id: string;
-  name: string;
-  image: string;
-  description?: string;
-  creator?: string;
-}
+import { PlaylistCover } from "@/components/main/playlistCover";
+import LikedSongsCover from "@/components/main/likedSongsCover";
 
 interface HomePageProps {
-  recents: HomeItem[];
-  playlists: PlaylistItem[];
-  onSelect?: (item: HomeItem | PlaylistItem) => void;
+  recents: RecentItem[];
 }
 
 const containerVariants = {
@@ -65,20 +55,118 @@ const cardTransition = {
   ease: [0.22, 1, 0.36, 1] as const,
 };
 
-export default function HomePage({
-  recents,
-  playlists,
-  onSelect,
-}: HomePageProps) {
+export default function HomePage({ recents }: HomePageProps) {
+  const {
+    setCurrentPage,
+    setOpenAlbumId,
+    setOpenPlaylistId,
+    setOpenArtistId,
+    addRecentlyPlayed,
+    playlists,
+  } = useContent();
+  const { track: playingTrack, spotify, setPlayingPlaylistId } = usePlayback();
+
+  const [playCooldown, setPlayCooldown] = useState(false);
   const [showAllRecents, setShowAllRecents] = useState(false);
 
   const prevRef = useRef<HTMLButtonElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
 
+  const renderRecentCover = (item: RecentItem) => {
+    if (item.type === "playlist") {
+      if (item.id === "liked-songs") {
+        return (
+          <LikedSongsCover className="mb-2 aspect-square w-full rounded-xl" />
+        );
+      }
+
+      const playlist = playlists.find((playlist) => playlist.id === item.id);
+
+      return (
+        <PlaylistCover
+          playlistId={item.id}
+          tracks={playlist?.tracks ?? []}
+          className="mb-2 aspect-square w-full rounded-xl"
+        />
+      );
+    }
+
+    return (
+      <img
+        src={item.image || undefined}
+        alt=""
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        className="mb-2 aspect-square w-full rounded-xl bg-white/10 object-cover"
+      />
+    );
+  };
+
+  const handlePlay = async (item: RecentItem) => {
+    if (!item.id || playCooldown || !spotify.isReady) return;
+
+    const paused = spotify.state?.paused ?? true;
+    const isCurrentTrack = playingTrack !== null && playingTrack.id === item.id;
+
+    if (isCurrentTrack) {
+      try {
+        if (paused) {
+          await spotify.resume();
+          addRecentlyPlayed(item);
+        } else {
+          await spotify.pause();
+        }
+      } catch (error) {
+        console.error("Failed to toggle playback:", error);
+      }
+
+      return;
+    }
+
+    setPlayCooldown(true);
+
+    try {
+      setPlayingPlaylistId(null);
+      await spotify.playTrack(item.id);
+      addRecentlyPlayed(item);
+    } catch (error) {
+      console.error("Failed to play track:", error);
+    } finally {
+      setTimeout(() => {
+        setPlayCooldown(false);
+      }, 1000);
+    }
+  };
+
+  const selectRecent = (item: RecentItem) => {
+    switch (item.type) {
+      case "playlist":
+        setOpenPlaylistId(item.id);
+        setCurrentPage("playlist");
+        break;
+      case "album":
+        setOpenAlbumId(item.id);
+        setCurrentPage("album");
+        break;
+      case "artist":
+        setOpenArtistId(item.id);
+        setCurrentPage("artist");
+        break;
+      case "song":
+        // Handle song playback separately through your playback context.
+        break;
+    }
+  };
+
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-4 pb-8 pt-6 scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent">
       {/* Recents */}
-      <section className="mb-8 shrink-0">
+      <section
+        className={cn(
+          "mb-8 shrink-0",
+          !recents || recents.length === 0 ? "hidden" : "",
+        )}
+      >
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-sm font-bold text-[#e8dfe0]">Recents</h2>
 
@@ -105,31 +193,39 @@ export default function HomePage({
             variants={containerVariants}
           >
             {recents.map((item) => (
-              <motion.button
+              <motion.div
                 key={item.id}
                 variants={cardVariants}
                 transition={cardTransition}
                 whileHover={{ y: -3 }}
                 whileTap={{ scale: 0.98 }}
-                onClick={() => onSelect?.(item)}
-                className="group min-w-0 rounded-xl border border-white/[0.07] bg-black/15 p-2 text-left transition-colors hover:bg-white/[0.06]"
+                onClick={() => selectRecent(item)}
+                className="group relative min-w-0 cursor-pointer rounded-xl border border-white/[0.07] bg-black/15 p-2 text-left transition-colors hover:bg-white/[0.06]"
               >
-                <img
-                  src={item.image || undefined}
-                  alt=""
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
-                  className="mb-2 aspect-square w-full rounded-xl bg-white/10 object-cover"
-                />
+                {renderRecentCover(item)}
+
+                {item.type === "song" && (
+                  <button
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      handlePlay(item);
+                    }}
+                    disabled={playCooldown || !spotify.isReady}
+                    className="absolute right-4 top-4 flex h-10 w-10 translate-y-1 items-center justify-center rounded-full bg-[#e8dfe0] text-black opacity-0 shadow-lg transition-all duration-200 hover:scale-105 hover:bg-white group-hover:translate-y-0 group-hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-50"
+                    aria-label={`Play ${item.title}`}
+                  >
+                    <Play size={18} fill="currentColor" />
+                  </button>
+                )}
 
                 <p className="truncate text-xs font-semibold text-[#e8dfe0]">
-                  {item.name}
+                  {item.title}
                 </p>
 
-                <p className="mt-1 truncate text-[11px] text-white/55">
-                  {item.subtitle}
+                <p className="mt-1 truncate text-[11px] text-white/55 capitalize">
+                  {item.type}
                 </p>
-              </motion.button>
+              </motion.div>
             ))}
           </motion.div>
         ) : (
@@ -158,37 +254,41 @@ export default function HomePage({
               spaceBetween={8}
               className="!overflow-visible"
             >
-              {recents.map((item, index) => (
+              {recents.map((item) => (
                 <SwiperSlide key={item.id} className="!w-[164px]">
-                  <motion.button
-                    initial="hidden"
-                    animate="visible"
+                  <motion.div
+                    key={item.id}
                     variants={cardVariants}
-                    transition={{
-                      ...cardTransition,
-                      delay: index * 0.08,
-                    }}
+                    transition={cardTransition}
                     whileHover={{ y: -3 }}
                     whileTap={{ scale: 0.98 }}
-                    onClick={() => onSelect?.(item)}
-                    className="group w-full rounded-xl border border-white/[0.07] bg-black/15 p-2 text-left transition-colors hover:bg-white/[0.06]"
+                    onClick={() => selectRecent(item)}
+                    className="group relative min-w-0 cursor-pointer rounded-xl border border-white/[0.07] bg-black/15 p-2 text-left transition-colors hover:bg-white/[0.06]"
                   >
-                    <img
-                      src={item.image || undefined}
-                      alt=""
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      className="mb-2 aspect-square w-full rounded-xl bg-white/10 object-cover"
-                    />
+                    {renderRecentCover(item)}
+
+                    {item.type === "song" && (
+                      <button
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          handlePlay(item);
+                        }}
+                        disabled={playCooldown || !spotify.isReady}
+                        className="absolute right-4 top-4 flex h-10 w-10 translate-y-1 items-center justify-center rounded-full bg-[#e8dfe0] text-black opacity-0 shadow-lg transition-all duration-200 hover:scale-105 hover:bg-white group-hover:translate-y-0 group-hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-50"
+                        aria-label={`Play ${item.title}`}
+                      >
+                        <Play size={18} fill="currentColor" />
+                      </button>
+                    )}
 
                     <p className="truncate text-xs font-semibold text-[#e8dfe0]">
-                      {item.name}
+                      {item.title}
                     </p>
 
-                    <p className="mt-1 truncate text-[11px] text-white/55">
-                      {item.subtitle}
+                    <p className="mt-1 truncate text-[11px] text-white/55 capitalize">
+                      {item.type}
                     </p>
-                  </motion.button>
+                  </motion.div>
                 </SwiperSlide>
               ))}
             </Swiper>
@@ -219,7 +319,7 @@ export default function HomePage({
       </section>
 
       {/* Your playlists */}
-      <section>
+      {/* <section>
         <h2 className="mb-3 text-base font-bold tracking-tight text-[#e8dfe0]">
           Your playlists
         </h2>
@@ -270,7 +370,7 @@ export default function HomePage({
             You haven't created any playlists yet
           </p>
         )}
-      </section>
+      </section> */}
     </div>
   );
 }

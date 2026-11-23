@@ -45,6 +45,18 @@ export interface SavedAlbum {
 
 const SAVED_ALBUMS_STORAGE_KEY = "savedAlbums";
 
+export type RecentItemType = "song" | "playlist" | "album" | "artist";
+
+export interface RecentItem {
+  id: string;
+  title: string;
+  image: string;
+  type: RecentItemType;
+}
+
+const RECENTLY_PLAYED_STORAGE_KEY = "recentlyPlayed";
+const MAX_RECENT_ITEMS = 20;
+
 interface ContentContextType {
   openPlaylistId: string | null;
   setOpenPlaylistId: (id: string | null) => void;
@@ -71,6 +83,9 @@ interface ContentContextType {
 
   savedAlbums: SavedAlbum[];
   toggleSavedAlbum: (album: SavedAlbum) => boolean;
+
+  recentlyPlayed: RecentItem[];
+  addRecentlyPlayed: (item: RecentItem) => void;
 }
 
 const ContentContext = createContext<ContentContextType | null>(null);
@@ -83,6 +98,15 @@ export function ContentProvider({ children }: ContentProviderProps) {
   const [openPlaylistId, setOpenPlaylistIdState] = useState<string | null>(() =>
     localStorage.getItem(OPEN_PLAYLIST_STORAGE_KEY),
   );
+
+  const [recentlyPlayed, setRecentlyPlayed] = useState<RecentItem[]>(() => {
+    try {
+      const stored = localStorage.getItem(RECENTLY_PLAYED_STORAGE_KEY);
+      return stored ? JSON.parse(stored).slice(0, MAX_RECENT_ITEMS) : [];
+    } catch {
+      return [];
+    }
+  });
 
   const [openAlbumId, setOpenAlbumId] = useState<string | null>(null);
   const [openArtistId, setOpenArtistId] = useState<string | null>(null);
@@ -103,6 +127,24 @@ export function ContentProvider({ children }: ContentProviderProps) {
   const [playlists, setPlaylists] = useState<StoredPlaylist[]>(() =>
     getPlaylists(),
   );
+
+  const addRecentlyPlayed = (item: RecentItem) => {
+    setRecentlyPlayed((current) => {
+      const updated = [
+        item,
+        ...current.filter(
+          (recent) => recent.id !== item.id || recent.type !== item.type,
+        ),
+      ].slice(0, MAX_RECENT_ITEMS);
+
+      localStorage.setItem(
+        RECENTLY_PLAYED_STORAGE_KEY,
+        JSON.stringify(updated),
+      );
+
+      return updated;
+    });
+  };
 
   const toggleSavedAlbum = (album: SavedAlbum): boolean => {
     const isSaved = savedAlbums.some((item) => item.id === album.id);
@@ -233,6 +275,9 @@ export function ContentProvider({ children }: ContentProviderProps) {
 
         setCurrentPage,
         currentPage,
+
+        recentlyPlayed,
+        addRecentlyPlayed,
       }}
     >
       {children}

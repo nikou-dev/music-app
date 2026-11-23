@@ -120,6 +120,7 @@ export default function PlaylistPage() {
     setOpenAlbumId,
     setOpenArtistId,
     setCurrentPage,
+    addRecentlyPlayed,
   } = useContent();
 
   const [playlist, setPlaylist] = useState<StoredPlaylist>();
@@ -263,12 +264,21 @@ export default function PlaylistPage() {
 
     try {
       const currentTrackId = spotify.state?.track_window.current_track.id;
-
       const isSamePlaylist = playingPlaylistId === openPlaylistId;
 
       if (!trackId && isSamePlaylist && currentTrackId) {
         if (spotify.state?.paused) {
           await spotify.resume();
+
+          addRecentlyPlayed({
+            id: openPlaylistId!,
+            title:
+              openPlaylistId === "liked-songs"
+                ? "Liked Songs"
+                : (playlist?.name ?? "My Playlist"),
+            image: coverImages[0]?.cover ?? "",
+            type: "playlist",
+          });
         } else {
           await spotify.pause();
         }
@@ -279,6 +289,17 @@ export default function PlaylistPage() {
       if (trackId && isSamePlaylist && currentTrackId === trackId) {
         if (spotify.state?.paused) {
           await spotify.resume();
+
+          const track = tracks.find((item) => item.id === trackId);
+
+          if (track) {
+            addRecentlyPlayed({
+              id: track.id,
+              title: track.title,
+              image: track.cover,
+              type: "song",
+            });
+          }
         } else {
           await spotify.pause();
         }
@@ -290,11 +311,30 @@ export default function PlaylistPage() {
         ? tracks.findIndex((item) => item.id === trackId)
         : 0;
 
-      if (startIndex < 0 || !tracks.length || !openPlaylistId) {
-        return;
-      }
+      if (startIndex < 0 || !tracks.length || !openPlaylistId) return;
 
       await playQueue(tracks, startIndex, openPlaylistId);
+
+      if (trackId) {
+        const track = tracks[startIndex];
+
+        addRecentlyPlayed({
+          id: track.id,
+          title: track.title,
+          image: track.cover,
+          type: "song",
+        });
+      } else {
+        addRecentlyPlayed({
+          id: openPlaylistId,
+          title:
+            openPlaylistId === "liked-songs"
+              ? "Liked Songs"
+              : (playlist?.name ?? "My Playlist"),
+          image: coverImages[0]?.cover ?? "",
+          type: "playlist",
+        });
+      }
     } catch (error) {
       console.error("Playlist playback error:", error);
     } finally {

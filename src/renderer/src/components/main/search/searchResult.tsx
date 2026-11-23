@@ -50,6 +50,7 @@ export function SearchResult({ added, item, onAdd }: SearchResultType) {
     setOpenArtistId,
     setCurrentPage,
     saveSpotifyPlaylist,
+    addRecentlyPlayed,
   } = useContent();
 
   const { spotify, track: playingTrack, setPlayingPlaylistId } = usePlayback();
@@ -118,6 +119,13 @@ export function SearchResult({ added, item, onAdd }: SearchResultType) {
       try {
         if (paused) {
           await spotify.resume();
+
+          addRecentlyPlayed({
+            id: track.id,
+            title: track.title,
+            image: track.cover,
+            type: "song",
+          });
         } else {
           await spotify.pause();
         }
@@ -133,6 +141,13 @@ export function SearchResult({ added, item, onAdd }: SearchResultType) {
     try {
       setPlayingPlaylistId(null);
       await spotify.playTrack(track.id);
+
+      addRecentlyPlayed({
+        id: track.id,
+        title: track.title,
+        image: track.cover,
+        type: "song",
+      });
     } catch (error) {
       console.error("Failed to play track:", error);
     } finally {
