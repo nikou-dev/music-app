@@ -31,6 +31,7 @@ import LikedSongsCover from "./likedSongsCover";
 import { useContent } from "@/contexts/contentProvider";
 
 import type { Track } from "@/contexts/playbackContext";
+import type { SavedAlbum } from "@/contexts/contentProvider";
 
 import { PlaylistCover } from "./playlistCover";
 
@@ -52,9 +53,17 @@ type PlaylistLibraryItem = BaseLibraryItem & {
   tracks: Track[];
 };
 
-type LibraryItem = ArtistLibraryItem | PlaylistLibraryItem;
+type AlbumLibraryItem = BaseLibraryItem & {
+  type: "album";
+  artist: string;
+  cover: string;
+  tracks: Track[];
+  releaseDate: string;
+};
 
-type Filter = "all" | "playlist" | "artist" | "downloaded";
+type LibraryItem = ArtistLibraryItem | PlaylistLibraryItem | AlbumLibraryItem;
+
+type Filter = "all" | "playlist" | "artist" | "album" | "downloaded";
 
 const baseItems: LibraryItem[] = [
   {
@@ -78,8 +87,14 @@ const collapseSection = cn(
 );
 
 export function LibrarySidebar() {
-  const { setOpenPlaylistId, createPlaylist, playlists, setCurrentPage } =
-    useContent();
+  const {
+    setOpenPlaylistId,
+    setOpenAlbumId,
+    createPlaylist,
+    playlists,
+    savedAlbums,
+    setCurrentPage,
+  } = useContent();
 
   const [sidebarOpen, setSidebarOpen] = useState(() => {
     const saved = localStorage.getItem("library-sidebar-open");
@@ -120,15 +135,33 @@ export function LibrarySidebar() {
         };
       });
 
+      const albumItems: AlbumLibraryItem[] = savedAlbums.map((album) => {
+        const existing = existingItems.get(album.id);
+
+        return {
+          id: album.id,
+          type: "album",
+          name: album.name,
+          artist: album.artist,
+          icon: album.cover,
+          cover: album.cover,
+          tracks: album.tracks,
+          releaseDate: album.releaseDate,
+          pinned: existing?.pinned ?? false,
+          order: existing?.order,
+        };
+      });
+
       return [
         baseItems[0],
         ...playlistItems,
+        ...albumItems,
         ...current.filter(
           (item): item is ArtistLibraryItem => item.type === "artist",
         ),
       ];
     });
-  }, [playlists]);
+  }, [playlists, savedAlbums]);
 
   const filteredItems = useMemo(() => {
     return items
@@ -140,7 +173,8 @@ export function LibrarySidebar() {
         const matchesFilter =
           filter === "all" ||
           (filter === "playlist" && item.type === "playlist") ||
-          (filter === "artist" && item.type === "artist");
+          (filter === "artist" && item.type === "artist") ||
+          (filter === "album" && item.type === "album");
 
         return matchesSearch && matchesFilter;
       })
@@ -207,6 +241,7 @@ export function LibrarySidebar() {
 
   const filters = [
     { label: "Playlists", value: "playlist" as const },
+    { label: "Albums", value: "album" as const },
     { label: "Artists", value: "artist" as const },
   ];
 
@@ -482,6 +517,9 @@ export function LibrarySidebar() {
                         if (item.type === "playlist") {
                           setOpenPlaylistId(item.id);
                           setCurrentPage("playlist");
+                        } else if (item.type === "album") {
+                          setOpenAlbumId(item.id);
+                          setCurrentPage("album");
                         }
                       }}
                       title={!sidebarOpen ? item.name : undefined}
@@ -508,6 +546,12 @@ export function LibrarySidebar() {
                             tracks={item.tracks}
                           />
                         )
+                      ) : item.type === "album" ? (
+                        <img
+                          src={item.cover}
+                          alt={item.name}
+                          className="size-12 shrink-0 rounded-sm object-cover"
+                        />
                       ) : (
                         <img
                           src={item.icon}
@@ -552,7 +596,9 @@ export function LibrarySidebar() {
 
                             {item.type === "artist"
                               ? "Artist"
-                              : `Playlist · ${item.creator}`}
+                              : item.type === "album"
+                                ? `Album · ${item.artist}`
+                                : `Playlist · ${item.creator}`}
                           </div>
                         </div>
                       </div>

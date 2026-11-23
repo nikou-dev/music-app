@@ -41,6 +41,13 @@ interface AppHeaderProps {
   setProfile: (x: SpotifyUser | null) => void;
 }
 
+const defaultSearchResults = {
+  tracks: [],
+  artists: [],
+  albums: [],
+  playlists: [],
+};
+
 export function Header({
   loggedIn,
   setLoggedIn,
@@ -55,7 +62,8 @@ export function Header({
   const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [search, setSearch] = useState<string>("");
 
-  const [results, setResults] = useState<SpotifyTrack[]>([]);
+  const [searchResults, setSearchResults] =
+    useState<SpotifySearchResults>(defaultSearchResults);
 
   const addedTrackIds = likedTracks.map((track) => track.id);
 
@@ -68,17 +76,18 @@ export function Header({
     }
 
     if (!search.trim() || !loggedIn) {
-      setResults([]);
+      setSearchResults(defaultSearchResults);
       return;
     }
 
     searchTimeout.current = setTimeout(async () => {
       try {
-        const tracks = await window.electronAPI.spotify.search(search);
-        setResults(tracks);
+        const results = await window.electronAPI.spotify.search(search);
+        console.log("results:", results);
+        setSearchResults(results);
       } catch (error) {
         console.error("Spotify search failed:", error);
-        setResults([]);
+        setSearchResults(defaultSearchResults);
       }
     }, 500);
 
@@ -173,7 +182,7 @@ export function Header({
                 size="icon"
                 onClick={() => {
                   setSearch("");
-                  setResults([]);
+                  setSearchResults(defaultSearchResults);
                 }}
                 className="absolute right-0 top-1/2 !size-7 shrink-0 -translate-y-1/2 rounded-full p-0 text-white/50 transition-colors hover:bg-white/10 hover:text-white [app-region:no-drag]"
                 title="Clear search"
@@ -201,7 +210,7 @@ export function Header({
 
           {searchFocused && (
             <SearchResults
-              results={results}
+              results={searchResults}
               onAdd={handleAddTrack}
               addedTrackIds={addedTrackIds}
             />

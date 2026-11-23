@@ -23,7 +23,7 @@ declare global {
     nextTrack(): Promise<void>;
     previousTrack(): Promise<void>;
     volume: number;
-    setVolume: (volume: number) => Promise<void>;
+    setVolume(volume: number): Promise<void>;
     getCurrentState(): Promise<SpotifyPlaybackState | null>;
 
     addListener(
@@ -51,6 +51,15 @@ declare global {
     ): void;
   }
 
+  interface SpotifyUser {
+    id: string;
+    display_name: string;
+    email?: string;
+    images: {
+      url: string;
+    }[];
+  }
+
   interface SpotifyPlaybackState {
     paused: boolean;
     position: number;
@@ -60,7 +69,7 @@ declare global {
         id: string;
         uri: string;
         name: string;
-        artists: { name: string }[];
+        artists: SpotifyArtist[];
         album: {
           name: string;
           images: { url: string }[];
@@ -69,4 +78,56 @@ declare global {
       };
     };
   }
+
+  export interface SpotifySearchTrack {
+    id: string;
+    title: string;
+    artist: string;
+    artistId: string;
+    album: string;
+    albumId: string;
+    cover: string;
+    duration: number;
+    uri: string;
+  }
+
+  export interface SpotifySearchArtist {
+    id: string;
+    title: string;
+    cover: string;
+    uri: string;
+  }
+
+  export interface SpotifySearchAlbum {
+    id: string;
+    title: string;
+    artist: string;
+    artistId: string;
+    cover: string;
+    uri: string;
+  }
+
+  export interface SpotifyAlbumDetails {
+    id: string;
+    name: string;
+    artist: string;
+    artistId: string;
+    cover: string;
+    releaseDate: string;
+    tracks: Track[];
+  }
+
+  export interface SpotifySearchPlaylist {
+    id: string;
+    title: string;
+    owner: string;
+    cover: string;
+    uri: string;
+  }
+
+  export type SpotifySearchItem =
+    | { type: "track"; data: SpotifySearchTrack }
+    | { type: "artist"; data: SpotifySearchArtist }
+    | { type: "album"; data: SpotifySearchAlbum }
+    | { type: "playlist"; data: SpotifySearchPlaylist };
 }

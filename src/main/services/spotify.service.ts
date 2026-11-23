@@ -1,7 +1,9 @@
 import { loginWithSpotify } from "./spotify/login";
 import { getSpotifyProfile } from "./spotify/profile";
-import { searchSpotifyTracks } from "./spotify/search";
+import { searchSpotify } from "./spotify/search";
 import { validateSpotifySession } from "./spotify/validate";
+import { getSpotifyPlaylist } from "./spotify/playlist";
+import { getSpotifyAlbum } from "./spotify/getAlbum";
 import {
   deleteSpotifyRefreshToken,
   refreshSpotifySession,
@@ -11,9 +13,11 @@ import {
 export {
   loginWithSpotify,
   getSpotifyProfile,
-  searchSpotifyTracks,
+  searchSpotify,
+  getSpotifyPlaylist,
   validateSpotifySession,
   deleteSpotifyRefreshToken,
   refreshSpotifySession,
   saveSpotifyRefreshToken,
+  getSpotifyAlbum,
 };

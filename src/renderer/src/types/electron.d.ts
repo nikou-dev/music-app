@@ -1,4 +1,5 @@
 import type { LyricsResponse } from "./lyrics";
+import type { StoredPlaylist } from "@/utils/playlistHandler";
 
 export {};
 
@@ -21,7 +22,11 @@ declare global {
         validateSession: () => Promise<boolean>;
         getProfile: () => Promise<SpotifyUser>;
         getAccessToken: () => Promise<string | null>;
-        search: (query: string) => Promise<SpotifyTrack[]>;
+        search: (query: string) => Promise<SpotifySearchResults>;
+        getPlaylist: (
+          playlistId: string,
+        ) => Promise<Omit<StoredPlaylist, "id">>;
+        getAlbum: (albumId: string) => Promise<SpotifyAlbumDetails>;
       };
       lyrics: {
         fetch: (trackId: string) => Promise<LyricsResponse | null>;
@@ -32,25 +37,5 @@ declare global {
         onRefresh: (callback: () => void) => () => void;
       };
     };
-  }
-
-  interface SpotifyUser {
-    id: string;
-    display_name: string;
-    email?: string;
-    images: {
-      url: string;
-    }[];
-  }
-
-  interface SpotifyTrack {
-    id: string;
-    title: string;
-    artist: string;
-    album: string;
-    cover: string;
-    duration: number;
-    uri: string;
-    albumId?: string;
   }
 }

@@ -18,6 +18,7 @@ import {
   removeTrackFromPlaylist as storageRemoveTrackFromPlaylist,
   type StoredPlaylist,
   type PlaylistDetails,
+  saveSpotifyPlaylist as storageSaveSpotifyPlaylist,
 } from "@/utils/playlistHandler";
 
 export type PageType =
@@ -31,6 +32,18 @@ export type PageType =
   | "settings";
 
 const OPEN_PLAYLIST_STORAGE_KEY = "openPlaylistId";
+
+export interface SavedAlbum {
+  id: string;
+  name: string;
+  artist: string;
+  artistId: string;
+  cover: string;
+  releaseDate: string;
+  tracks: Track[];
+}
+
+const SAVED_ALBUMS_STORAGE_KEY = "savedAlbums";
 
 interface ContentContextType {
   openPlaylistId: string | null;
@@ -53,6 +66,11 @@ interface ContentContextType {
   updatePlaylistDetails: (id: string, details: PlaylistDetails) => boolean;
   addTrackToPlaylist: (id: string, track: Track) => boolean;
   removeTrackFromPlaylist: (id: string, trackId: string) => boolean;
+
+  saveSpotifyPlaylist: (playlist: Omit<StoredPlaylist, "id">) => boolean;
+
+  savedAlbums: SavedAlbum[];
+  toggleSavedAlbum: (album: SavedAlbum) => boolean;
 }
 
 const ContentContext = createContext<ContentContextType | null>(null);
@@ -73,9 +91,34 @@ export function ContentProvider({ children }: ContentProviderProps) {
     openPlaylistId ? "playlist" : "home",
   );
 
+  const [savedAlbums, setSavedAlbums] = useState<SavedAlbum[]>(() => {
+    try {
+      const stored = localStorage.getItem(SAVED_ALBUMS_STORAGE_KEY);
+      return stored ? JSON.parse(stored) : [];
+    } catch {
+      return [];
+    }
+  });
+
   const [playlists, setPlaylists] = useState<StoredPlaylist[]>(() =>
     getPlaylists(),
   );
+
+  const toggleSavedAlbum = (album: SavedAlbum): boolean => {
+    const isSaved = savedAlbums.some((item) => item.id === album.id);
+
+    const updatedAlbums = isSaved
+      ? savedAlbums.filter((item) => item.id !== album.id)
+      : [...savedAlbums, album];
+
+    setSavedAlbums(updatedAlbums);
+    localStorage.setItem(
+      SAVED_ALBUMS_STORAGE_KEY,
+      JSON.stringify(updatedAlbums),
+    );
+
+    return !isSaved;
+  };
 
   const setOpenPlaylistId = (id: string | null) => {
     setOpenPlaylistIdState(id);
@@ -85,6 +128,17 @@ export function ContentProvider({ children }: ContentProviderProps) {
     } else {
       localStorage.removeItem(OPEN_PLAYLIST_STORAGE_KEY);
     }
+  };
+
+  const saveSpotifyPlaylist = (
+    playlist: Omit<StoredPlaylist, "id">,
+  ): boolean => {
+    const updatedPlaylists = storageSaveSpotifyPlaylist(playlist);
+
+    if (!updatedPlaylists) return false;
+
+    setPlaylists(updatedPlaylists);
+    return true;
   };
 
   const createPlaylist = (name: string): boolean => {
@@ -171,6 +225,11 @@ export function ContentProvider({ children }: ContentProviderProps) {
         updatePlaylistDetails,
         addTrackToPlaylist,
         removeTrackFromPlaylist,
+
+        saveSpotifyPlaylist,
+
+        savedAlbums,
+        toggleSavedAlbum,
 
         setCurrentPage,
         currentPage,

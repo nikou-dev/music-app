@@ -1,8 +1,9 @@
 import { AnimatePresence, motion, stagger } from "motion/react";
+
 import { SearchResult } from "./searchResult";
 
 interface SearchResultsProps {
-  results: SpotifyTrack[];
+  results: SpotifySearchResults;
   onAdd?: (track: SpotifyTrack) => void;
   addedTrackIds?: string[];
 }
@@ -12,25 +13,32 @@ export function SearchResults({
   onAdd,
   addedTrackIds = [],
 }: SearchResultsProps) {
+  const items: SpotifySearchItem[] = [
+    ...(results?.tracks ?? []).map((data) => ({
+      type: "track" as const,
+      data,
+    })),
+    ...(results?.artists ?? []).map((data) => ({
+      type: "artist" as const,
+      data,
+    })),
+    ...(results?.albums ?? []).map((data) => ({
+      type: "album" as const,
+      data,
+    })),
+    ...(results?.playlists ?? []).map((data) => ({
+      type: "playlist" as const,
+      data,
+    })),
+  ];
+
   return (
     <AnimatePresence>
-      {results.length > 0 && (
+      {items.length > 0 && (
         <motion.div
-          initial={{
-            opacity: 0,
-            y: -10,
-            scale: 0.98,
-          }}
-          animate={{
-            opacity: 1,
-            y: 0,
-            scale: 1,
-          }}
-          exit={{
-            opacity: 0,
-            y: -8,
-            scale: 0.98,
-          }}
+          initial={{ opacity: 0, y: -10, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -8, scale: 0.98 }}
           transition={{
             duration: 0.3,
             ease: [0.22, 1, 0.36, 1],
@@ -54,9 +62,9 @@ export function SearchResults({
               }}
             >
               <AnimatePresence mode="popLayout">
-                {results.map((track) => (
+                {items.map((item) => (
                   <motion.div
-                    key={track.id}
+                    key={`${item.type}-${item.data.id}`}
                     layout
                     variants={{
                       hidden: {
@@ -81,14 +89,15 @@ export function SearchResults({
                     transition={{
                       duration: 0.65,
                       ease: [0.22, 1, 0.36, 1],
-                      layout: {
-                        duration: 0.3,
-                      },
+                      layout: { duration: 0.3 },
                     }}
                   >
                     <SearchResult
-                      track={track}
-                      added={addedTrackIds.includes(track.id)}
+                      item={item}
+                      added={
+                        item.type === "track" &&
+                        addedTrackIds.includes(item.data.id)
+                      }
                       onAdd={onAdd}
                     />
                   </motion.div>

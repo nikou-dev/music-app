@@ -9,6 +9,9 @@ export type StoredPlaylist = {
 
   creatorId?: string;
   creatorName?: string;
+
+  spotifyId?: string;
+  spotifyUri?: string;
 };
 
 export type PlaylistDetails = {
@@ -18,6 +21,25 @@ export type PlaylistDetails = {
 };
 
 const PLAYLISTS_KEY = "playlists";
+
+export function saveSpotifyPlaylist(
+  imported: Omit<StoredPlaylist, "id">,
+): StoredPlaylist[] | null {
+  const playlists = getPlaylists();
+
+  if (playlists.some((playlist) => playlist.spotifyId === imported.spotifyId)) {
+    return null;
+  }
+
+  const playlist: StoredPlaylist = {
+    ...imported,
+    id: crypto.randomUUID(),
+  };
+
+  playlists.push(playlist);
+
+  return savePlaylists(playlists);
+}
 
 export function getPlaylists(): StoredPlaylist[] {
   const storedPlaylists = localStorage.getItem(PLAYLISTS_KEY);

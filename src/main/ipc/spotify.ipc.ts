@@ -8,6 +8,8 @@ import {
   getAccessToken,
   getProfile,
   searchTracks,
+  getPlaylist,
+  getAlbum,
 } from "../controllers/spotify.controller";
 
 export function registerSpotifyIpc() {
@@ -18,4 +20,6 @@ export function registerSpotifyIpc() {
   ipcMain.handle("spotify:get-access-token", getAccessToken);
   ipcMain.handle("spotify:profile", getProfile);
   ipcMain.handle("spotify:search", searchTracks);
+  ipcMain.handle("spotify:get-playlist", getPlaylist);
+  ipcMain.handle("spotify:get-album", getAlbum);
 }

@@ -25,6 +25,10 @@ const customElectronAPI = {
     getAccessToken: () => ipcRenderer.invoke("spotify:get-access-token"),
     getProfile: () => ipcRenderer.invoke("spotify:profile"),
     search: (query: string) => ipcRenderer.invoke("spotify:search", query),
+    getPlaylist: (playlistId: string) =>
+      ipcRenderer.invoke("spotify:get-playlist", playlistId),
+    getAlbum: (albumId: string) =>
+      ipcRenderer.invoke("spotify:get-album", albumId),
   },
 
   lyrics: {

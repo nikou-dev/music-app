@@ -1,11 +1,13 @@
 import {
   loginWithSpotify,
-  searchSpotifyTracks,
+  searchSpotify,
   validateSpotifySession,
   getSpotifyProfile,
+  getSpotifyPlaylist,
   saveSpotifyRefreshToken,
   deleteSpotifyRefreshToken,
   refreshSpotifySession,
+  getSpotifyAlbum,
 } from "../services/spotify.service";
 
 import { spotifySession } from "../services/session.service";
@@ -71,9 +73,31 @@ export async function searchTracks(
   _event: Electron.IpcMainInvokeEvent,
   query: string,
 ) {
-  return searchSpotifyTracks(
+  return searchSpotify(
     spotifySession.accessToken,
     spotifySession.expiresAt,
     query,
+  );
+}
+
+export async function getPlaylist(
+  _event: Electron.IpcMainInvokeEvent,
+  playlistId: string,
+) {
+  return getSpotifyPlaylist(
+    spotifySession.accessToken,
+    spotifySession.expiresAt,
+    playlistId,
+  );
+}
+
+export async function getAlbum(
+  _event: Electron.IpcMainInvokeEvent,
+  albumId: string,
+) {
+  return getSpotifyAlbum(
+    spotifySession.accessToken,
+    spotifySession.expiresAt,
+    albumId,
   );
 }
