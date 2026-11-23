@@ -5,6 +5,8 @@ import { is } from "@electron-toolkit/utils";
 
 import icon from "../../../resources/icon.png?asset";
 
+import { setupTaskbarControls } from "./toolbar";
+
 let mainWindow: BrowserWindow | null = null;
 
 export function getMainWindow() {
@@ -50,6 +52,8 @@ export function createMainWindow() {
   } else {
     mainWindow.loadFile(join(__dirname, "../renderer/index.html"));
   }
+
+  setupTaskbarControls(mainWindow);
 
   return mainWindow;
 }

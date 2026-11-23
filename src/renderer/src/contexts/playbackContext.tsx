@@ -222,6 +222,8 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
     paused: true,
   });
 
+  const lastPreviousClickRef = useRef(0);
+
   const [shuffleEnabled, setShuffleEnabled] = useState(false);
   const [loopEnabled, setLoopEnabled] = useState(false);
 
@@ -464,11 +466,25 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
 
     if (tracks.length === 0) return;
 
+    const now = Date.now();
+    const isSecondClick = now - lastPreviousClickRef.current < 1000;
+
+    lastPreviousClickRef.current = now;
+
+    const currentTrack = tracks[index];
+
+    if (!currentTrack) return;
+
+    // First click restarts the current track if playback is past 3 seconds.
+    if (!isSecondClick && spotify.state && spotify.state.position > 3000) {
+      completedIndexRef.current = -1;
+      pendingTrackIdRef.current = currentTrack.id;
+
+      await spotify.playTrack(currentTrack.id);
+      return;
+    }
+
     if (loopEnabled) {
-      const currentTrack = tracks[index];
-
-      if (!currentTrack) return;
-
       completedIndexRef.current = -1;
       pendingTrackIdRef.current = currentTrack.id;
 
@@ -564,24 +580,8 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
   // Fetch lyrics when the current track starts playing.
   useEffect(() => {
     const trackId = track?.id;
-    const isPlaying = spotify.state && !spotify.state.paused;
 
-    if (!trackId || !isPlaying) {
-      return;
-    }
-
-    // Use cached lyrics when available.
-    const cachedLyrics = getCachedLyrics(trackId);
-
-    if (cachedLyrics) {
-      setLyrics(cachedLyrics);
-      setLyricsUploader(getLyricsUploader(cachedLyrics));
-      setLyricsLoading(false);
-      setLyricsError(null);
-      return;
-    }
-
-    const controller = new AbortController();
+    if (!trackId) return;
 
     function getLyricsUploader(lyrics: LyricsBody): LyricsUploader | null {
       if (!("source" in lyrics) || !lyrics.source) {
@@ -600,13 +600,23 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
       }
 
       if (lyrics.source === "apple_music" || lyrics.source === "spotify") {
-        return {
-          source: lyrics.source,
-        };
+        return { source: lyrics.source };
       }
 
       return null;
     }
+
+    const cachedLyrics = getCachedLyrics(trackId);
+
+    if (cachedLyrics) {
+      setLyrics(cachedLyrics);
+      setLyricsUploader(getLyricsUploader(cachedLyrics));
+      setLyricsLoading(false);
+      setLyricsError(null);
+      return;
+    }
+
+    let cancelled = false;
 
     const fetchLyrics = async () => {
       setLyricsLoading(true);
@@ -614,6 +624,8 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
 
       try {
         const response = await window.electronAPI.lyrics.fetch(trackId);
+
+        if (cancelled) return;
 
         if (!response) {
           throw new Error("No lyrics available for this track.");
@@ -626,9 +638,7 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
         setLyrics(result);
         setLyricsUploader(getLyricsUploader(result));
       } catch (error) {
-        if (error instanceof Error && error.name === "AbortError") {
-          return;
-        }
+        if (cancelled) return;
 
         console.error("Failed to fetch lyrics:", error);
 
@@ -636,7 +646,7 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
           error instanceof Error ? error.message : "Failed to fetch lyrics.",
         );
       } finally {
-        if (!controller.signal.aborted) {
+        if (!cancelled) {
           setLyricsLoading(false);
         }
       }
@@ -645,9 +655,47 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
     void fetchLyrics();
 
     return () => {
-      controller.abort();
+      cancelled = true;
     };
-  }, [track?.id, spotify.state?.paused]);
+  }, [track?.id]);
+
+  useEffect(() => {
+    const unsubscribePrevious = window.electronAPI.taskbar.onPrevious(() => {
+      void previousInQueue();
+    });
+
+    const unsubscribeToggle = window.electronAPI.taskbar.onTogglePlayback(
+      () => {
+        if (spotify.state?.paused) {
+          void spotify.resume();
+        } else {
+          void spotify.pause();
+        }
+      },
+    );
+
+    const unsubscribeNext = window.electronAPI.taskbar.onNext(() => {
+      void nextInQueue();
+    });
+
+    return () => {
+      unsubscribePrevious();
+      unsubscribeToggle();
+      unsubscribeNext();
+    };
+  }, [
+    previousInQueue,
+    nextInQueue,
+    spotify.state,
+    spotify.resume,
+    spotify.pause,
+  ]);
+
+  useEffect(() => {
+    window.electronAPI.taskbar.setPlaying(
+      Boolean(spotify.state && !spotify.state.paused),
+    );
+  }, [spotify.state?.paused]);
 
   const isLiked = (trackId: string) => {
     return likedTracks.some((item) => item.id === trackId);

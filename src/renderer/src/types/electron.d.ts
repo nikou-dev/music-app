@@ -42,6 +42,12 @@ declare global {
       playback: {
         onRefresh: (callback: () => void) => () => void;
       };
+      taskbar: {
+        onPrevious: (callback: () => void) => () => void;
+        onTogglePlayback: (callback: () => void) => () => void;
+        onNext: (callback: () => void) => () => void;
+        setPlaying: (playing: boolean) => void;
+      };
     };
   }
 }

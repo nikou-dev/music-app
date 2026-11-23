@@ -54,6 +54,27 @@ const customElectronAPI = {
       };
     },
   },
+
+  taskbar: {
+    onPrevious: (callback: () => void) => {
+      ipcRenderer.on("taskbar:previous", callback);
+      return () => ipcRenderer.removeListener("taskbar:previous", callback);
+    },
+
+    onTogglePlayback: (callback: () => void) => {
+      ipcRenderer.on("taskbar:toggle-playback", callback);
+      return () =>
+        ipcRenderer.removeListener("taskbar:toggle-playback", callback);
+    },
+
+    onNext: (callback: () => void) => {
+      ipcRenderer.on("taskbar:next", callback);
+      return () => ipcRenderer.removeListener("taskbar:next", callback);
+    },
+
+    setPlaying: (playing: boolean) =>
+      ipcRenderer.send("taskbar:set-playing", playing),
+  },
 };
 
 // Use `contextBridge` APIs to expose Electron APIs to
