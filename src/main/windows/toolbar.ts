@@ -1,11 +1,15 @@
-import { BrowserWindow, ipcMain, nativeImage } from "electron";
+import { app, BrowserWindow, ipcMain, nativeImage } from "electron";
 import { join } from "node:path";
 
 let isPlaying = false;
 
 export function setupTaskbarControls(win: BrowserWindow) {
+  const taskbarPath = app.isPackaged
+    ? join(process.resourcesPath, "taskbar")
+    : join(app.getAppPath(), "resources", "taskbar");
+
   const icon = (name: string) =>
-    nativeImage.createFromPath(join("resources", "taskbar", `${name}.png`));
+    nativeImage.createFromPath(join(taskbarPath, `${name}.png`));
 
   const updateButtons = () => {
     win.setThumbarButtons([
