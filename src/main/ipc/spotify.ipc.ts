@@ -1,0 +1,21 @@
+import { ipcMain } from "electron";
+
+import {
+  login,
+  restoreSession,
+  logout,
+  validateSession,
+  getAccessToken,
+  getProfile,
+  searchTracks,
+} from "../controllers/spotify.controller";
+
+export function registerSpotifyIpc() {
+  ipcMain.handle("spotify:login", login);
+  ipcMain.handle("spotify:restore-session", restoreSession);
+  ipcMain.handle("spotify:logout", logout);
+  ipcMain.handle("spotify:validate-session", validateSession);
+  ipcMain.handle("spotify:get-access-token", getAccessToken);
+  ipcMain.handle("spotify:profile", getProfile);
+  ipcMain.handle("spotify:search", searchTracks);
+}

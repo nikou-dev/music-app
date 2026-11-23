@@ -51,5 +51,6 @@ declare global {
     cover: string;
     duration: number;
     uri: string;
+    albumId?: string;
   }
 }

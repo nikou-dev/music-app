@@ -303,7 +303,6 @@ export function PlaybackProvider({ children }: PlaybackProviderProps) {
   useEffect(() => {
     return window.electronAPI.playback.onRefresh(() => {
       void spotify.refreshPlayback();
-      console.log("refresh:", track, lyrics);
     });
   }, [spotify.refreshPlayback]);
 

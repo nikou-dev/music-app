@@ -38,7 +38,13 @@ interface SearchResultType {
 }
 
 export function SearchResult({ added, track, onAdd }: SearchResultType) {
-  const { addTrackToPlaylist, playlists } = useContent();
+  const {
+    addTrackToPlaylist,
+    playlists,
+    setOpenAlbumId,
+    setOpenArtistId,
+    setCurrentPage,
+  } = useContent();
   const { spotify, track: playingTrack, setPlayingPlaylistId } = usePlayback();
 
   const [playCooldown, setPlayCooldown] = useState(false);
@@ -124,7 +130,13 @@ export function SearchResult({ added, track, onAdd }: SearchResultType) {
         <p
           className="cursor-pointer truncate text-sm font-medium text-white hover:underline"
           onClick={() => {
-            console.log("open album page", track.album);
+            if (track.albumId) {
+              setOpenAlbumId(track.albumId);
+              setCurrentPage("album");
+            } else {
+              setOpenArtistId(track.artist);
+              setCurrentPage("artist");
+            }
           }}
         >
           {track.title}
@@ -133,7 +145,8 @@ export function SearchResult({ added, track, onAdd }: SearchResultType) {
         <p
           className="cursor-pointer truncate text-sm text-white/60 hover:underline"
           onClick={() => {
-            console.log("open artist page", track.artist);
+            setOpenArtistId(track.artist);
+            setCurrentPage("artist");
           }}
         >
           Song · {track.artist}

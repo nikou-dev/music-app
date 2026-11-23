@@ -127,7 +127,6 @@ export function Header({
   }, []);
 
   const handleAddTrack = (track: SpotifyTrack) => {
-    console.log("request like", track);
     toggleLike(track);
   };
 

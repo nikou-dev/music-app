@@ -413,8 +413,6 @@ export function useSpotifyPlayer(): UseSpotifyPlayerReturn {
   }, []);
 
   const refreshPlayback = useCallback(async () => {
-    console.log("refresh playback (hook)");
-
     const player = playerRef.current;
 
     if (!player || status !== "ready") return;

@@ -24,6 +24,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { toast } from "sonner";
 
 import LikedSongsCover from "./likedSongsCover";
 
@@ -200,7 +201,7 @@ export function LibrarySidebar() {
     const success = createPlaylist(`My Playlist ${playlists.length}`);
 
     if (!success) {
-      console.log("Playlist already exists or name is invalid.");
+      toast("Something went wrong while creating playlist.");
     }
   };
 
@@ -478,8 +479,6 @@ export function LibrarySidebar() {
                     <Button
                       variant="ghost"
                       onClick={() => {
-                        console.log("open", item);
-
                         if (item.type === "playlist") {
                           setOpenPlaylistId(item.id);
                           setCurrentPage("playlist");

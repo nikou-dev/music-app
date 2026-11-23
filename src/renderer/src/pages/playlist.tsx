@@ -646,7 +646,15 @@ export default function PlaylistPage() {
                   <span
                     id="trackListAlbum"
                     className="min-w-0 truncate text-xs text-white/65 cursor-pointer hover:underline"
-                    onClick={() => console.log("open album:", track.album)}
+                    onClick={() => {
+                      if (track.albumId) {
+                        setOpenAlbumId(track.albumId);
+                        setCurrentPage("album");
+                      } else {
+                        setOpenArtistId(track.artist);
+                        setCurrentPage("artist");
+                      }
+                    }}
                   >
                     {track.album}
                   </span>
