@@ -1,3 +1,5 @@
+volume control in fullscreen mode
+
 next song card (small card bottom left over footer) (setting to turn it on/off default enabled)
 
 add to playlist: indicate if already on playlist (maybe style destrutive or make it grayed out) in add to playlist context with search
